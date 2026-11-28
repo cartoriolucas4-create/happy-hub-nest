@@ -61,7 +61,7 @@ function Dashboard() {
   const { data: finance, error: financeError } = useQuery({ queryKey: ["financial-summary-direct", shop?.id, financeDates.from, financeDates.to], enabled: Boolean(shop?.id), staleTime: 0, refetchOnWindowFocus: true, refetchOnMount: "always", refetchOnReconnect: true, refetchInterval: 2000, queryFn: async () => {
     const db = supabase as any;
     const [onlineRes, externalRes, expenseRes] = await Promise.all([
-      db.from("appointments").select("valor,payment_received_at").eq("barbershop_id", shop!.id).not("payment_received_at", "is", null).in("status", ["confirmado", "concluido"]).gte("payment_received_at", `${financeDates.from}T00:00:00-03:00`).lte("payment_received_at", `${financeDates.to}T23:59:59.999-03:00`),
+      db.from("appointments").select("valor,payment_received_at").eq("barbershop_id", shop!.id).not("payment_received_at", "is", null).in("status", ["pendente", "confirmado", "concluido"]).gte("payment_received_at", `${financeDates.from}T00:00:00-03:00`).lte("payment_received_at", `${financeDates.to}T23:59:59.999-03:00`),
       db.from("external_sales").select("id,total,sold_at").eq("barbershop_id", shop!.id).eq("status", "finalizada").gte("sold_at", `${financeDates.from}T00:00:00-03:00`).lte("sold_at", `${financeDates.to}T23:59:59.999-03:00`),
       db.from("business_costs").select("amount,cost_date").eq("barbershop_id", shop!.id).order("cost_date", { ascending: false }),
     ]);
