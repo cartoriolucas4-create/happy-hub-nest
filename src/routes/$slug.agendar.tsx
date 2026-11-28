@@ -64,20 +64,40 @@ function Agendar() {
     if (params.get("checkout") !== "retorno") return;
     const orderNsu = params.get("order_nsu");
     if (!orderNsu) return;
+
     let active = true;
-    supabase.functions.invoke("infinitepay-booking-status", {
-      body: {
-        order_nsu: orderNsu,
-        slug: params.get("slug"),
-        transaction_nsu: params.get("transaction_nsu"),
-        receipt_url: params.get("receipt_url"),
-      },
-    }).then(({ data: result, error }) => {
-      if (!active) return;
-      setCheckoutReturn(!error && result?.status === "paid" ? "paid" : "pending");
-    }).catch(() => {
+    setCheckoutReturn("pending");
+    const verifyUntilConfirmed = async () => {
+      // The webhook is the primary confirmation. Polling also checks payment_check
+      // when InfinitePay returns the buyer before its webhook has been processed.
+      for (let attempt = 0; attempt < 7 && active; attempt += 1) {
+        try {
+          const { data: result, error } = await supabase.functions.invoke("infinitepay-booking-status", {
+            body: {
+              order_nsu: orderNsu,
+              slug: params.get("slug"),
+              transaction_nsu: params.get("transaction_nsu"),
+              receipt_url: params.get("receipt_url"),
+            },
+          });
+          if (!error && result?.status === "paid") {
+            if (active) {
+              setCheckoutReturn("paid");
+              const cleanUrl = new URL(window.location.href);
+              ["checkout", "order_nsu", "slug", "transaction_nsu", "receipt_url", "capture_method"].forEach((key) => cleanUrl.searchParams.delete(key));
+              window.history.replaceState({}, "", cleanUrl.toString());
+            }
+            return;
+          }
+        } catch (error) {
+          console.warn("[InfinitePay] A confirmação ainda não chegou.", error);
+        }
+        if (attempt < 6) await new Promise((resolve) => window.setTimeout(resolve, 2000));
+      }
       if (active) setCheckoutReturn("pending");
-    });
+    };
+
+    void verifyUntilConfirmed();
     return () => { active = false; };
   }, [base?.shop.id]);
 
@@ -145,8 +165,26 @@ function Agendar() {
         const { data: checkout, error: checkoutError } = await supabase.functions.invoke("infinitepay-booking-checkout", {
           body: { appointment_id: appointmentId },
         });
-        if (checkoutError) throw new Error(checkoutError.message || "Não foi possível iniciar o checkout.");
-        if (typeof checkout?.checkout_url !== "string") throw new Error("A InfinitePay não retornou o link de pagamento.");
+        if (checkoutError) {
+          const context = (checkoutError as { context?: Response }).context;
+          let providerError: Record<string, unknown> = {};
+          if (context && typeof context.clone === "function") {
+            try { providerError = await context.clone().json(); } catch { /* Keep the SDK message below. */ }
+          }
+          const code = String(providerError.error ?? "");
+          if (code === "external_checkout_not_enabled") {
+            throw new Error("A InfinitePay ainda não está habilitada para Checkout Integrado. Ative essa opção na conta da InfiniteTag cadastrada e tente novamente.");
+          }
+          if (code === "infinitepay_handle_missing" || code === "infinitepay_not_enabled") {
+            throw new Error("A InfiniteTag não está salva ou o checkout automático está desativado. Acesse Meu Link, confira a tag e salve novamente.");
+          }
+          if (code === "appointment_already_paid") {
+            throw new Error("Este agendamento já consta como pago. Entre em contato com a barbearia antes de tentar novamente.");
+          }
+          const providerMessage = typeof providerError.message === "string" ? providerError.message : "";
+          throw new Error(providerMessage || checkoutError.message || "Não foi possível iniciar o checkout. Tente novamente.");
+        }
+        if (typeof checkout?.checkout_url !== "string") throw new Error("A InfinitePay não retornou o link de pagamento. Nenhuma cobrança foi confirmada.");
         return { appointmentId, checkoutUrl: checkout.checkout_url, whatsUrl: "" };
       }
 
