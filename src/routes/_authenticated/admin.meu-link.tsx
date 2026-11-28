@@ -33,7 +33,7 @@ function MeuLink() {
 
   useEffect(() => {
     if (!shop) return;
-    const settings = shop as CheckoutSettings;
+    const settings = shop as unknown as CheckoutSettings;
     setCheckoutMode(settings.checkout_mode === "infinitepay" ? "infinitepay" : "whatsapp");
     setInfinitePayTag(settings.infinitepay_handle ?? "");
   }, [shop]);
