@@ -178,6 +178,12 @@ function Agendar() {
           if (code === "infinitepay_handle_missing" || code === "infinitepay_not_enabled") {
             throw new Error("A InfiniteTag não está salva ou o checkout automático está desativado. Acesse Meu Link, confira a tag e salve novamente.");
           }
+          if (code === "invalid_infinitepay_handle") {
+            throw new Error("A InfiniteTag parece estar em formato inválido. Digite a tag exatamente como aparece na InfinitePay, sem o símbolo $ e sem espaços.");
+          }
+          if (code === "infinitepay_account_mismatch") {
+            throw new Error("A InfiniteTag informada não corresponde à conta que está habilitada para o Checkout Integrado. Confira a tag na mesma conta InfinitePay.");
+          }
           if (code === "appointment_already_paid") {
             throw new Error("Este agendamento já consta como pago. Entre em contato com a barbearia antes de tentar novamente.");
           }
