@@ -43,8 +43,11 @@ Deno.serve(async (req: Request) => {
     if (shopError) throw shopError;
     if (!shop || shop.checkout_mode !== "infinitepay") return json({ error: "infinitepay_not_enabled" }, 409);
 
-    const handle = String(shop.infinitepay_handle ?? "").trim().replace(/^\$/, "");
-    if (!handle) return json({ error: "infinitepay_handle_missing" }, 409);
+    const handle = String(shop.infinitepay_handle ?? "").trim().replace(/^\$/, "").replace(/\s/g, "");
+    if (!handle) return json({ error: "infinitepay_handle_missing", message: "Cadastre sua InfiniteTag em Meu Link antes de gerar o pagamento." }, 409);
+    if (!/^[a-zA-Z0-9._-]{2,60}$/.test(handle)) {
+      return json({ error: "invalid_infinitepay_handle", message: "A InfiniteTag deve ser exatamente o identificador da conta, sem $ ou espaços." }, 400);
+    }
     const amountCents = Math.round(Number(appointment.valor) * 100);
     if (!Number.isFinite(amountCents) || amountCents < 100) {
       return json({ error: "infinitepay_minimum_amount_is_100_cents" }, 400);
@@ -64,7 +67,7 @@ Deno.serve(async (req: Request) => {
     orderNsu = existing?.order_nsu ?? "AG" + crypto.randomUUID().replaceAll("-", "").toUpperCase();
     if (existing) {
       const { error } = await admin.from("infinitepay_booking_orders")
-        .update({ status: "pending", amount_cents: amountCents, updated_at: new Date().toISOString() })
+        .update({ status: "pending", amount_cents: amountCents, checkout_url: null, provider_payload: null, updated_at: new Date().toISOString() })
         .eq("order_nsu", orderNsu);
       if (error) throw error;
     } else {
@@ -95,10 +98,55 @@ Deno.serve(async (req: Request) => {
     let providerData: Record<string, unknown>;
     try { providerData = JSON.parse(responseText); }
     catch { throw new Error("InfinitePay retornou resposta não JSON (HTTP " + response.status + ")"); }
-    if (!response.ok) throw new Error("InfinitePay HTTP " + response.status + ": " + JSON.stringify(providerData));
+    const providerErrorCode = String(providerData.error ?? providerData.code ?? "");
+    const providerErrorMessage = String(providerData.message ?? "");
+    if (!response.ok) {
+      if (providerErrorCode === "external_checkout_not_enabled" ||
+          /external checkout is not enabled/i.test(providerErrorMessage)) {
+        await admin.from("infinitepay_booking_orders")
+          .update({
+            status: "failed",
+            provider_payload: { error: providerErrorCode || "external_checkout_not_enabled", message: providerErrorMessage },
+            updated_at: new Date().toISOString(),
+          })
+          .eq("order_nsu", orderNsu)
+          .eq("status", "pending");
+        return json({
+          error: "external_checkout_not_enabled",
+          message: "O Checkout Integrado ainda não está habilitado na conta InfinitePay desta tag. Ative a opção na mesma conta da InfiniteTag e tente novamente.",
+          settings_url: "https://app.infinitepay.io/external-checkout#configuracoes?enabled=true",
+        }, 409);
+      }
+      if (response.status === 403) {
+        return json({
+          error: "infinitepay_account_mismatch",
+          message: "A InfinitePay recusou a conta informada. Confira se a InfiniteTag pertence à conta em que o Checkout Integrado está habilitado.",
+        }, 409);
+      }
+      console.error("InfinitePay provider rejected checkout", {
+        order_nsu: orderNsu, http_status: response.status,
+        error: providerErrorCode || null, message: providerErrorMessage || null,
+      });
+      return json({
+        error: "infinitepay_provider_error",
+        message: providerErrorMessage || "A InfinitePay não aceitou a solicitação. Confira a InfiniteTag e as configurações da conta.",
+        provider_status: response.status,
+      }, 502);
+    }
 
     const checkoutUrl = providerData.url ?? providerData.checkout_url ?? providerData.link ?? providerData.payment_url;
-    if (typeof checkoutUrl !== "string" || !checkoutUrl.startsWith("https://checkout.infinitepay.")) {
+    let checkoutHost = "";
+    try {
+      const parsedUrl = new URL(String(checkoutUrl ?? ""));
+      checkoutHost = parsedUrl.hostname.toLowerCase();
+      if (parsedUrl.protocol !== "https:" ||
+          !(checkoutHost === "infinitepay.io" || checkoutHost.endsWith(".infinitepay.io"))) {
+        throw new Error("host_not_allowed");
+      }
+    } catch {
+      throw new Error("InfinitePay não retornou uma URL HTTPS válida de checkout");
+    }
+    if (typeof checkoutUrl !== "string") {
       throw new Error("InfinitePay não retornou uma URL de checkout válida");
     }
 
@@ -114,7 +162,7 @@ Deno.serve(async (req: Request) => {
     });
     if (admin && orderNsu) {
       await admin.from("infinitepay_booking_orders")
-        .update({ status: "failed", updated_at: new Date().toISOString() })
+        .update({ status: "failed", provider_payload: { error: "checkout_unavailable", message: error instanceof Error ? error.message : String(error) }, updated_at: new Date().toISOString() })
         .eq("order_nsu", orderNsu)
         .eq("status", "pending");
     }
