@@ -51,15 +51,27 @@ function MeuLink() {
     }
     setSavingCheckout(true);
     try {
-      const { error } = await supabase.from("barbershops").update({
-        checkout_mode: checkoutMode,
-        infinitepay_handle: handle || null,
-      } as never).eq("id", shop.id);
+      const { data: saved, error } = await supabase.from("barbershops")
+        .update({
+          checkout_mode: checkoutMode,
+          // Preserve the saved tag when the owner temporarily switches to WhatsApp.
+          infinitepay_handle: handle || (shop as unknown as CheckoutSettings).infinitepay_handle || null,
+        } as never)
+        .eq("id", shop.id)
+        .select("checkout_mode,infinitepay_handle")
+        .maybeSingle();
       if (error) throw error;
+      if (!saved) {
+        throw new Error("A configuração não foi confirmada pelo banco. Atualize a página e tente novamente.");
+      }
+      qc.setQueryData(["shop"], { ...shop, ...saved });
       await qc.invalidateQueries({ queryKey: ["shop"] });
-      toast.success("Configuração de checkout salva!");
+      toast.success("InfinitePay salva com sucesso. Falta apenas manter o Checkout Integrado ativado na sua conta InfinitePay.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Não foi possível salvar a configuração.");
+      const details = error as { message?: string; details?: string; hint?: string; code?: string };
+      const message = [details?.message, details?.details, details?.hint]
+        .filter(Boolean).join(" — ");
+      toast.error(message || "Não foi possível salvar. Confira sua conexão e tente novamente.");
     } finally {
       setSavingCheckout(false);
     }
@@ -132,19 +144,23 @@ function MeuLink() {
                     className="w-full bg-transparent px-2 py-3 text-sm outline-none"
                   />
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">Informe o identificador da sua conta InfinitePay, sem o símbolo $. Os pagamentos serão recebidos diretamente na sua conta.</p>
+                <p className="mt-1 text-xs text-muted-foreground">Digite exatamente sua InfiniteTag, sem o símbolo $. Exemplo: se aparece $minhaloja no aplicativo, informe minhaloja.</p>
               </div>
 
               <div className="rounded-md border border-primary/20 bg-primary/5 p-4">
-                <p className="text-sm font-medium text-foreground">Como localizar e ativar o Checkout Integrado</p>
+                <p className="text-sm font-medium text-foreground">Antes de receber pagamentos, ative o Checkout Integrado</p>
                 <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
-                  <li>Abra o aplicativo InfinitePay e entre na área <strong className="text-foreground">Vendas</strong>.</li>
-                  <li>Deslize até <strong className="text-foreground">Checkout</strong> e abra <strong className="text-foreground">Configurações</strong>.</li>
-                  <li>Ative a opção <strong className="text-foreground">Habilitar Checkout Integrado</strong>.</li>
-                  <li>Localize sua InfiniteTag (identificador que aparece com <strong className="text-foreground">$</strong>), copie e cole acima sem o símbolo.</li>
-                  <li>Salve esta configuração. A partir daí, os novos agendamentos serão enviados ao checkout da sua conta.</li>
+                  <li>Abra o aplicativo InfinitePay e toque em <strong className="text-foreground">Vendas</strong>.</li>
+                  <li>Entre em <strong className="text-foreground">Checkout</strong> e abra a aba <strong className="text-foreground">Configurações</strong>.</li>
+                  <li>Ative <strong className="text-foreground">Habilitar Checkout Integrado</strong>. A ativação é imediata na conta.</li>
+                  <li>Copie sua InfiniteTag exatamente como aparece na conta, retirando apenas o símbolo <strong className="text-foreground">$</strong>.</li>
+                  <li>Cole a tag aqui e clique em <strong className="text-foreground">SALVAR CHECKOUT</strong>.</li>
                 </ol>
-                <p className="mt-3 text-xs text-muted-foreground">Esta integração básica usa sua InfiniteTag. Não informe senha, token ou chave de API neste campo.</p>
+                <p className="mt-3 text-xs text-muted-foreground">A integração básica usa sua InfiniteTag e não precisa de senha nem chave de API. Nunca informe senha ou código de segurança neste campo.</p>
+                <a href="https://app.infinitepay.io/external-checkout#configuracoes?enabled=true" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-primary underline underline-offset-4">
+                  Abrir configurações da InfinitePay <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+                <p className="mt-3 text-xs text-muted-foreground">A tag pode ficar salva aqui mesmo antes da ativação. A geração de cobranças só funciona depois que o Checkout Integrado estiver ativo na mesma conta da InfiniteTag.</p>
               </div>
             </div>
           )}
