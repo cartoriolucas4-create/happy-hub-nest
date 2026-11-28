@@ -36,6 +36,8 @@ function Agendar() {
   const [paymentMethodId, setPaymentMethodId] = useState("");
   const [observacao, setObservacao] = useState("");
   const [whatsUrl, setWhatsUrl] = useState("");
+  const [pendingAppointmentId, setPendingAppointmentId] = useState<string | null>(null);
+  const [checkoutReturn, setCheckoutReturn] = useState<"paid" | "pending" | null>(null);
 
   const { data: base, isLoading } = useQuery({ queryKey: ["agendar-base", slug], queryFn: async () => {
     const shop = await supabase.from("barbershops").select("*").eq("slug", slug).maybeSingle();
@@ -55,6 +57,29 @@ function Agendar() {
     if (error) throw error;
     return (data ?? []) as unknown as PaymentMethod[];
   } });
+
+  useEffect(() => {
+    if (!base || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("checkout") !== "retorno") return;
+    const orderNsu = params.get("order_nsu");
+    if (!orderNsu) return;
+    let active = true;
+    supabase.functions.invoke("infinitepay-booking-status", {
+      body: {
+        order_nsu: orderNsu,
+        slug: params.get("slug"),
+        transaction_nsu: params.get("transaction_nsu"),
+        receipt_url: params.get("receipt_url"),
+      },
+    }).then(({ data: result, error }) => {
+      if (!active) return;
+      setCheckoutReturn(!error && result?.status === "paid" ? "paid" : "pending");
+    }).catch(() => {
+      if (active) setCheckoutReturn("pending");
+    });
+    return () => { active = false; };
+  }, [base?.shop.id]);
 
   const selectedServices = useMemo(() => (base?.services ?? []).filter((s) => serviceIds.includes(s.id)), [base?.services, serviceIds]);
   const totalValor = selectedServices.reduce((sum, s) => sum + Number(s.preco), 0);
@@ -82,6 +107,7 @@ function Agendar() {
   });
 
   const metodo = metodos.find((m) => m.id === paymentMethodId);
+  const isInfinitePayCheckout = (base?.shop as { checkout_mode?: string } | undefined)?.checkout_mode === "infinitepay";
   function selecionarServico(id: string) {
     setServiceIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
     setBarberId("");
@@ -94,32 +120,70 @@ function Agendar() {
 
   const confirmar = useMutation({
     mutationFn: async () => {
-      const erro = validarDados() ?? validarPagamento();
+      const erro = validarDados() ?? (isInfinitePayCheckout ? null : validarPagamento());
       if (erro) throw new Error(erro);
-      const { data: appointmentId, error } = await supabase.rpc("criar_agendamento_publico_multiplos" as never, {
-        p_slug: slug,
-        p_service_ids: serviceIds,
-        p_barber_id: barberId,
-        p_data: data,
-        p_hora: hora,
-        p_nome: nome.trim(),
-        p_telefone: telefone.trim(),
-        ...(paymentMethodId ? { p_payment_method_id: paymentMethodId } : {}),
-        ...(observacao.trim() ? { p_observacao: observacao.trim() } : {}),
-      } as never);
-      if (error) throw new Error(error.message);
+
+      let appointmentId = pendingAppointmentId;
+      if (!appointmentId) {
+        const { data: createdAppointmentId, error } = await supabase.rpc("criar_agendamento_publico_multiplos" as never, {
+          p_slug: slug,
+          p_service_ids: serviceIds,
+          p_barber_id: barberId,
+          p_data: data,
+          p_hora: hora,
+          p_nome: nome.trim(),
+          p_telefone: telefone.trim(),
+          ...(paymentMethodId ? { p_payment_method_id: paymentMethodId } : {}),
+          ...(observacao.trim() ? { p_observacao: observacao.trim() } : {}),
+        } as never);
+        if (error) throw new Error(error.message);
+        appointmentId = String(createdAppointmentId);
+        setPendingAppointmentId(appointmentId);
+      }
+
+      if (isInfinitePayCheckout) {
+        const { data: checkout, error: checkoutError } = await supabase.functions.invoke("infinitepay-booking-checkout", {
+          body: { appointment_id: appointmentId },
+        });
+        if (checkoutError) throw new Error(checkoutError.message || "Não foi possível iniciar o checkout.");
+        if (typeof checkout?.checkout_url !== "string") throw new Error("A InfinitePay não retornou o link de pagamento.");
+        return { appointmentId, checkoutUrl: checkout.checkout_url, whatsUrl: "" };
+      }
+
       const servicosTexto = selectedServices.map((s) => s.nome).join(", ");
-      const url = waLink(base!.shop, mensagemAgendamento({ barbearia: base!.shop.nome, cliente: nome.trim(), telefoneCliente: telefone.trim(), servico: servicosTexto, barbeiro: base!.barbers.find((b) => b.id === barberId)?.nome ?? "", data, hora, duracao: totalDuracao, valor: totalValor, ...(metodo ? { pagamento: metodo.name } : {}), observacao }));
-      return { appointmentId, whatsUrl: url };
+      const url = waLink(base!.shop, mensagemAgendamento({
+        barbearia: base!.shop.nome,
+        cliente: nome.trim(),
+        telefoneCliente: telefone.trim(),
+        servico: servicosTexto,
+        barbeiro: base!.barbers.find((b) => b.id === barberId)?.nome ?? "",
+        data,
+        hora,
+        duracao: totalDuracao,
+        valor: totalValor,
+        ...(metodo ? { pagamento: metodo.name } : {}),
+        observacao,
+      }));
+      return { appointmentId, checkoutUrl: "", whatsUrl: url };
     },
-    onSuccess: ({ whatsUrl: url }) => { setWhatsUrl(url); setStep(7); if (url) window.open(url, "_blank", "noopener,noreferrer"); },
+    onSuccess: ({ checkoutUrl, whatsUrl: url }) => {
+      if (checkoutUrl) {
+        window.location.assign(checkoutUrl);
+        return;
+      }
+      setWhatsUrl(url);
+      setStep(7);
+      if (url) window.open(url, "_blank", "noopener,noreferrer");
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
   if (isLoading) return <Centro>Carregando...</Centro>;
   if (!base) return <Centro><h1 className="text-3xl">Barbearia não encontrada.</h1><Link to="/" className="mt-4 inline-block text-primary underline">Voltar ao início</Link></Centro>;
+  if (checkoutReturn === "paid") return <Centro><Check className="mx-auto h-12 w-12 text-primary" aria-hidden="true" /><h1 className="mt-6 text-3xl">Pagamento recebido!</h1><p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">Seu pagamento foi confirmado pela InfinitePay. O agendamento foi registrado e aguarda a confirmação do horário pela barbearia.</p><Link to="/$slug" params={{ slug }} className="mt-6 inline-block rounded-sm border border-border px-6 py-3 text-sm hover:border-primary hover:text-primary">Voltar para a barbearia</Link></Centro>;
+  if (checkoutReturn === "pending") return <Centro><Clock3 className="mx-auto h-12 w-12 text-primary" aria-hidden="true" /><h1 className="mt-6 text-3xl">Pagamento em processamento</h1><p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">Ainda estamos aguardando a confirmação da InfinitePay. Se o valor já foi debitado, aguarde alguns instantes e entre em contato com a barbearia antes de realizar outro pagamento.</p><Link to="/$slug" params={{ slug }} className="mt-6 inline-block rounded-sm border border-border px-6 py-3 text-sm hover:border-primary hover:text-primary">Voltar para a barbearia</Link></Centro>;
   const barbeiro = base.barbers.find((b) => b.id === barberId);
-  const resumo: [string, string][] = [["Barbearia", base.shop.nome], ["Serviços", selectedServices.map((s) => s.nome).join(", ")], ["Barbeiro", barbeiro?.nome ?? ""], ["Data", brDate(data)], ["Horário", hora], ["Duração total", `${totalDuracao} minutos`], ["Valor total", brl(totalValor)], ["Cliente", nome.trim()], ["WhatsApp", telefone.trim()], ...(metodo ? [["Forma de pagamento", metodo.name] as [string, string]] : []), ...(observacao.trim() ? [["Observação", observacao.trim()] as [string, string]] : [])];
+  const resumo: [string, string][] = [["Barbearia", base.shop.nome], ["Serviços", selectedServices.map((s) => s.nome).join(", ")], ["Barbeiro", barbeiro?.nome ?? ""], ["Data", brDate(data)], ["Horário", hora], ["Duração total", `${totalDuracao} minutos`], ["Valor total", brl(totalValor)], ["Cliente", nome.trim()], ["WhatsApp", telefone.trim()], ...(isInfinitePayCheckout ? [["Forma de pagamento", "Checkout online – InfinitePay"] as [string, string]] : metodo ? [["Forma de pagamento", metodo.name] as [string, string]] : []), ...(observacao.trim() ? [["Observação", observacao.trim()] as [string, string]] : [])];
 
   if (step === 7) return <Centro><Check className="mx-auto h-12 w-12 text-primary" aria-hidden="true" /><h1 className="mt-6 text-4xl">Agendamento confirmado!</h1><div className="mx-auto mt-8 max-w-md rounded-lg border border-border bg-card p-6 text-left text-sm">{resumo.map(([k, v]) => <p key={k} className="flex justify-between gap-4 border-b border-border/60 py-1.5 last:border-0"><span className="text-muted-foreground">{k}</span><span className="text-right">{v}</span></p>)}</div>{metodo && isPix(metodo.name) && metodo.pix_key && <div className="mx-auto mt-5 max-w-md rounded-lg border border-primary/30 bg-primary/5 p-5 text-left"><p className="text-xs uppercase tracking-widest text-primary">Pagamento via Pix</p><p className="mt-2 text-sm"><span className="text-muted-foreground">Beneficiário:</span> {metodo.pix_beneficiary || "Não informado"}</p><div className="mt-3 flex items-center justify-between gap-3 rounded-md border border-border bg-card p-3"><span className="min-w-0 break-all text-sm">{metodo.pix_key}</span><button type="button" onClick={copiarPix} className="inline-flex shrink-0 items-center gap-1 rounded-md border border-primary px-3 py-2 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground"><Copy className="h-3.5 w-3.5" />Copiar chave</button></div></div>}{whatsUrl && <a href={whatsUrl} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center gap-2 rounded-sm bg-emerald-500 px-6 py-3 font-display tracking-widest text-white hover:bg-emerald-600"><MessageCircle className="h-5 w-5" /> ENVIAR NO WHATSAPP</a>}<div><Link to="/$slug" params={{ slug }} className="mt-6 inline-block rounded-sm border border-border px-6 py-3 text-sm hover:border-primary hover:text-primary">Voltar para a barbearia</Link></div></Centro>;
 
@@ -131,11 +195,11 @@ function Agendar() {
 
   {step === 3 && <section className="mt-8"><h1 className="text-3xl">Data e horário</h1><p className="mt-2 text-sm text-muted-foreground">O horário disponível considera a duração somada de todos os serviços.</p><div className="mt-6 grid grid-cols-7 gap-1.5 sm:gap-2">{semana.map((item) => { const aberto = horaValida(item.horario ?? { dia_semana: item.dia, aberto: false, hora_inicio: null, hora_fim: null, intervalo_inicio: null, intervalo_fim: null }); const selecionado = item.iso === data; return <button key={item.iso} type="button" disabled={!aberto} onClick={() => selecionarData(item.iso)} className={`min-w-0 rounded-lg border px-1 py-3 text-center transition ${selecionado ? "border-primary bg-primary/15 text-primary" : aberto ? "border-border bg-card hover:border-primary" : "cursor-not-allowed border-border/50 bg-secondary/30 opacity-40"}`}><span className="block truncate text-[10px] uppercase tracking-wider">{item.nome.slice(0, 3)}</span><span className="mt-1 block text-lg font-semibold">{item.iso.slice(8, 10)}</span></button>; })}</div><input type="date" className={`${inputCls} mt-4`} min={todayIso()} max={addDays(todayIso(), 60)} value={data} onChange={(e) => selecionarData(e.target.value)} />{horarioDoDia && horaValida(horarioDoDia) && <div className="mt-4 rounded-lg border border-primary/30 bg-primary/5 p-4"><p className="text-xs uppercase tracking-wider text-muted-foreground">Horário de funcionamento</p><p className="mt-1 text-lg font-medium text-primary">{hhmm(horarioDoDia.hora_inicio!)} às {hhmm(horarioDoDia.hora_fim!)}</p></div>}<div className="mt-5 rounded-lg border border-border bg-card/40 p-4"><div className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-primary" /><h2 className="text-base font-semibold">Horários disponíveis</h2></div><div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">{buscandoHorarios && <div className="col-span-full flex items-center gap-2 py-3 text-sm text-muted-foreground"><CalendarDays className="h-4 w-4 animate-pulse" /> Carregando...</div>}{!buscandoHorarios && erroAoBuscarHorarios && <div className="col-span-full rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">Não foi possível carregar os horários.<button type="button" onClick={() => recarregarHorarios()} className="ml-2 underline">Tentar novamente</button></div>}{!buscandoHorarios && !erroAoBuscarHorarios && horarios.length === 0 && <div className="col-span-full py-3 text-sm text-muted-foreground">Não há horários livres nesta data.</div>}{!buscandoHorarios && !erroAoBuscarHorarios && horarios.map((h: any) => <button key={`${h.barber_id}-${h.hora}`} type="button" onClick={() => { setHora(hhmm(h.hora)); setStep(4); }} className="rounded-md border border-border bg-card px-4 py-3 text-center font-display text-lg transition hover:border-primary hover:bg-primary/10 hover:text-primary">{hhmm(h.hora)}</button>)}</div></div><button type="button" className="mt-6 text-sm text-muted-foreground underline" onClick={() => setStep(2)}>Voltar</button></section>}
 
-  {step === 4 && <section className="mt-8"><h1 className="text-3xl">Seus dados</h1><p className="mt-2 text-sm text-muted-foreground">{selectedServices.map((s) => s.nome).join(", ")} · {brDate(data)} às {hora} · {brl(totalValor)}</p><form className="mt-6 space-y-3" autoComplete="on" onSubmit={(e) => { e.preventDefault(); const erro = validarDados(); if (erro) { toast.error(erro); return; } setStep(5); }}><input className={`${inputCls} uppercase`} name="name" autoComplete="name" placeholder="Nome completo" maxLength={120} value={nome} onChange={(e) => setNome(e.target.value.toUpperCase())} required /><input className={inputCls} name="tel" autoComplete="tel" placeholder="Telefone / WhatsApp" type="tel" inputMode="numeric" maxLength={15} value={telefone} onChange={(e) => setTelefone(formatarTelefone(e.target.value))} required /><textarea className={`${inputCls} uppercase`} name="organization-notes" autoComplete="off" rows={3} maxLength={500} placeholder="Observação (opcional)" value={observacao} onChange={(e) => setObservacao(e.target.value.toUpperCase())} /><button className="w-full rounded-md bg-primary py-3 font-display text-lg tracking-widest text-primary-foreground hover:bg-primary/90">CONTINUAR</button></form><button type="button" className="mt-6 text-sm text-muted-foreground underline" onClick={() => setStep(3)}>Voltar</button></section>}
+  {step === 4 && <section className="mt-8"><h1 className="text-3xl">Seus dados</h1><p className="mt-2 text-sm text-muted-foreground">{selectedServices.map((s) => s.nome).join(", ")} · {brDate(data)} às {hora} · {brl(totalValor)}</p><form className="mt-6 space-y-3" autoComplete="on" onSubmit={(e) => { e.preventDefault(); const erro = validarDados(); if (erro) { toast.error(erro); return; } setStep(isInfinitePayCheckout ? 6 : 5); }}><input className={`${inputCls} uppercase`} name="name" autoComplete="name" placeholder="Nome completo" maxLength={120} value={nome} onChange={(e) => setNome(e.target.value.toUpperCase())} required /><input className={inputCls} name="tel" autoComplete="tel" placeholder="Telefone / WhatsApp" type="tel" inputMode="numeric" maxLength={15} value={telefone} onChange={(e) => setTelefone(formatarTelefone(e.target.value))} required /><textarea className={`${inputCls} uppercase`} name="organization-notes" autoComplete="off" rows={3} maxLength={500} placeholder="Observação (opcional)" value={observacao} onChange={(e) => setObservacao(e.target.value.toUpperCase())} /><button className="w-full rounded-md bg-primary py-3 font-display text-lg tracking-widest text-primary-foreground hover:bg-primary/90">CONTINUAR</button></form><button type="button" className="mt-6 text-sm text-muted-foreground underline" onClick={() => setStep(3)}>Voltar</button></section>}
 
   {step === 5 && <section className="mt-8"><h1 className="text-3xl">Como você pretende pagar?</h1><p className="mt-2 text-sm text-muted-foreground">Selecione uma forma de pagamento.</p><div className="mt-6 space-y-3">{metodos.length === 0 && <p className="text-sm text-muted-foreground">Esta barbearia ainda não cadastrou meios de pagamento. Combine o pagamento diretamente com ela.</p>}{metodos.map((m) => <div key={m.id} className={`rounded-lg border bg-card ${paymentMethodId === m.id ? "border-primary" : "border-border"}`}><button type="button" onClick={() => setPaymentMethodId(m.id)} className="flex w-full items-center gap-3 p-4 text-left"><span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${paymentMethodId === m.id ? "border-primary" : "border-muted-foreground"}`}>{paymentMethodId === m.id && <span className="h-2 w-2 rounded-full bg-primary" />}</span><span><span className="text-lg">{m.icon ? `${m.icon} ` : ""}{m.name}</span>{m.description && <span className="block text-sm text-muted-foreground">{m.description}</span>}</span></button>{paymentMethodId === m.id && isPix(m.name) && <div className="border-t border-primary/20 bg-primary/5 p-4"><p className="text-xs uppercase tracking-widest text-primary">Pagamento via Pix</p><p className="mt-2 text-sm"><span className="text-muted-foreground">Beneficiário:</span> {m.pix_beneficiary || "Não informado"}</p>{m.pix_key ? <div className="mt-3 flex items-center justify-between gap-3 rounded-md border border-border bg-card p-3"><span className="min-w-0 break-all text-sm">{m.pix_key}</span><button type="button" onClick={copiarPix} className="inline-flex shrink-0 items-center gap-1 rounded-md border border-primary px-3 py-2 text-xs font-semibold text-primary"> <Copy className="h-3.5 w-3.5" />Copiar</button></div> : <p className="mt-3 text-xs text-muted-foreground">A chave Pix ainda não foi cadastrada.</p>}</div>}</div>)}</div><button type="button" onClick={() => { const erro = validarPagamento(); if (erro) { toast.error(erro); return; } setStep(6); }} className="mt-6 w-full rounded-md bg-primary py-3 font-display text-lg tracking-widest text-primary-foreground">REVISAR AGENDAMENTO</button><button type="button" className="mt-6 text-sm text-muted-foreground underline" onClick={() => setStep(4)}>Voltar</button></section>}
 
-  {step === 6 && <section className="mt-8"><h1 className="text-3xl">Confira seu agendamento</h1><div className="mt-6 rounded-lg border border-border bg-card p-6 text-sm">{resumo.map(([k, v]) => <p key={k} className="flex justify-between gap-4 border-b border-border/60 py-2 last:border-0"><span className="text-muted-foreground">{k}</span><span className="text-right">{v}</span></p>)}</div><button type="button" disabled={confirmar.isPending} onClick={() => confirmar.mutate()} className="mt-6 w-full rounded-md bg-primary py-4 font-display text-lg tracking-widest text-primary-foreground disabled:opacity-60">{confirmar.isPending ? "CONFIRMANDO..." : "CONFIRMAR AGENDAMENTO"}</button><p className="mt-3 text-center text-xs text-muted-foreground">Ao confirmar, abriremos o WhatsApp da barbearia com o resumo do seu agendamento.</p><button type="button" className="mt-6 text-sm text-muted-foreground underline" onClick={() => setStep(5)}>Voltar</button></section>}
+  {step === 6 && <section className="mt-8"><h1 className="text-3xl">Confira seu agendamento</h1><div className="mt-6 rounded-lg border border-border bg-card p-6 text-sm">{resumo.map(([k, v]) => <p key={k} className="flex justify-between gap-4 border-b border-border/60 py-2 last:border-0"><span className="text-muted-foreground">{k}</span><span className="text-right">{v}</span></p>)}</div><button type="button" disabled={confirmar.isPending} onClick={() => confirmar.mutate()} className="mt-6 w-full rounded-md bg-primary py-4 font-display text-lg tracking-widest text-primary-foreground disabled:opacity-60">{confirmar.isPending ? "AGUARDE..." : isInfinitePayCheckout ? "PAGAR E CONFIRMAR AGENDAMENTO" : "CONFIRMAR AGENDAMENTO"}</button><p className="mt-3 text-center text-xs text-muted-foreground">{isInfinitePayCheckout ? "Você será direcionado ao checkout seguro da InfinitePay. O horário continuará aguardando a confirmação da barbearia após o pagamento." : "Ao confirmar, abriremos o WhatsApp da barbearia com o resumo do seu agendamento."}</p><button type="button" className="mt-6 text-sm text-muted-foreground underline" onClick={() => setStep(5)}>Voltar</button></section>}
   </div><WhatsAppFloat shop={base.shop} /></div>;
 }
 
