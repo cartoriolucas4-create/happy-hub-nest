@@ -4,3 +4,12 @@ project_id = "gozynjftplaquakpeprx"
 verify_jwt = false
 [functions.infinitepay-public-checkout]
 verify_jwt = false
+
+[functions.infinitepay-booking-checkout]
+verify_jwt = false
+
+[functions.infinitepay-booking-webhook]
+verify_jwt = false
+
+[functions.infinitepay-booking-status]
+verify_jwt = false
