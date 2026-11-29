@@ -40,7 +40,33 @@ export function AdminShell({ title, subtitle, actions, children }: { title: stri
 
   const { data: pendingAgendamentos = 0 } = useQuery({
     queryKey: ["pending-agendamentos", shop?.id], enabled: Boolean(shop?.id), refetchInterval: 30000,
-    queryFn: async () => { const { count, error } = await supabase.from("appointments").select("id", { count: "exact", head: true }).eq("barbershop_id", shop!.id).eq("status", "pendente"); if (error) throw error; return count ?? 0; },
+    queryFn: async () => {
+      // A bolinha representa somente pagamentos que ainda dependem de conferência manual.
+      // Considera os últimos 30 dias e os próximos 30 dias; InfinitePay é excluída,
+      // pois o webhook registra payment_received_at automaticamente quando confirma.
+      const hoje = new Date();
+      const inicio = new Date(hoje);
+      inicio.setDate(inicio.getDate() - 30);
+      const fim = new Date(hoje);
+      fim.setDate(fim.getDate() + 30);
+      const iso = (date: Date) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+      };
+      const { count, error } = await supabase.from("appointments")
+        .select("id", { count: "exact", head: true })
+        .eq("barbershop_id", shop!.id)
+        .is("payment_received_at", null)
+        .gte("data", iso(inicio))
+        .lte("data", iso(fim))
+        .neq("status", "cancelado")
+        .neq("status", "nao_compareceu")
+        .or("payment_method_nome.is.null,payment_method_nome.neq.InfinitePay");
+      if (error) throw error;
+      return count ?? 0;
+    },
   });
 
   useEffect(() => {
