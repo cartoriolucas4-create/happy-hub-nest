@@ -51,22 +51,22 @@ function MeuLink() {
     }
     setSavingCheckout(true);
     try {
-      const { data: saved, error } = await supabase.from("barbershops")
-        .update({
-          checkout_mode: checkoutMode,
-          // Preserve the saved tag when the owner temporarily switches to WhatsApp.
-          infinitepay_handle: handle || (shop as unknown as CheckoutSettings).infinitepay_handle || null,
-        } as never)
-        .eq("id", shop.id)
-        .select("checkout_mode,infinitepay_handle")
-        .maybeSingle();
+      const values = {
+        checkout_mode: checkoutMode,
+        // Preserve the saved tag when the owner temporarily switches to WhatsApp.
+        infinitepay_handle: handle || (shop as unknown as CheckoutSettings).infinitepay_handle || null,
+      };
+      // Do not request a RETURNING row here: saving a private owner setting must
+      // not depend on the public storefront SELECT policy or its setup status.
+      const { error } = await supabase.from("barbershops")
+        .update(values as never)
+        .eq("id", shop.id);
       if (error) throw error;
-      if (!saved) {
-        throw new Error("A configuração não foi confirmada pelo banco. Atualize a página e tente novamente.");
-      }
-      qc.setQueryData(["shop"], { ...shop, ...saved });
+      qc.setQueryData(["shop"], { ...shop, ...values });
       await qc.invalidateQueries({ queryKey: ["shop"] });
-      toast.success("InfinitePay salva com sucesso. Falta apenas manter o Checkout Integrado ativado na sua conta InfinitePay.");
+      toast.success(checkoutMode === "infinitepay"
+        ? "Checkout InfinitePay salvo com sucesso."
+        : "Checkout WhatsApp salvo com sucesso.");
     } catch (error) {
       const details = error as { message?: string; details?: string; hint?: string; code?: string };
       const message = [details?.message, details?.details, details?.hint]
