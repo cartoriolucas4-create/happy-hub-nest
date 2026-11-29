@@ -19,30 +19,33 @@ const PLANS = {
     price: "R$ 59,99",
     total: "R$ 59,99",
     pixTotal: "R$ 53,99",
+    pix: "R$ 53,99",
     normal: "R$ 79,90/mês",
     discount: "25% OFF",
     detail: "30 dias de acesso",
-    pix: "R$ 53,99/mês",
+    saving: "R$ 19,91",
   },
   semestral: {
     label: "Semestral",
     price: "R$ 39,99",
     total: "R$ 239,94",
     pixTotal: "R$ 215,95",
+    pix: "R$ 35,99/mês",
     normal: "R$ 79,90/mês",
     discount: "50% OFF",
     detail: "6 meses de acesso",
-    pix: "R$ 35,99/mês",
+    saving: "R$ 239,46",
   },
   anual: {
     label: "Anual",
     price: "R$ 25,00",
     total: "R$ 299,99",
     pixTotal: "R$ 269,99",
+    pix: "R$ 22,50/mês",
     normal: "R$ 79,90/mês",
     discount: "69% OFF",
     detail: "12 meses de acesso",
-    pix: "R$ 22,50/mês",
+    saving: "R$ 658,81",
   },
 } as const;
 
@@ -101,148 +104,71 @@ function ComprarPage() {
   }
 
   return (
-    <main className="min-h-screen bg-background px-4 py-10 text-foreground sm:px-6">
-      <div className="mx-auto max-w-3xl">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Voltar ao site
+    <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6 sm:py-10">
+      <div className="mx-auto max-w-4xl">
+        <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="h-4 w-4" /> Voltar ao site
         </Link>
 
-        <div className="mt-8 flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <CreditCard className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[.2em] text-primary">
-              Minha Barbearia
-            </p>
-            <h1 className="text-3xl font-semibold">Escolha sua assinatura</h1>
-          </div>
-        </div>
+        <header className="mt-7">
+          <p className="text-xs font-semibold uppercase tracking-[.2em] text-primary">Minha Barbearia</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight">Escolha sua assinatura</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+            Selecione o período. Pague com segurança pela InfinitePay e escolha Pix ou cartão no checkout.
+          </p>
+        </header>
 
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Pague com segurança pela InfinitePay. Todos os planos podem ser parcelados em até 12x sem
-          juros no cartão de crédito. No Pix, você ainda recebe 10% de desconto. Não precisa criar
-          uma conta antes do pagamento: após a confirmação, você será direcionado para fazer seu
-          cadastro.
-        </p>
-
-        <div className="mt-8 grid gap-3 sm:grid-cols-3">
+        <div className="mt-7 grid gap-3 sm:grid-cols-3">
           {(Object.keys(PLANS) as Plan[]).map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setPlan(key)}
-              className={`rounded-xl border p-5 text-left transition ${
-                plan === key
-                  ? "border-primary bg-primary/5 ring-2 ring-primary/20"
-                  : "border-border bg-card hover:border-primary/50"
-              }`}
-              aria-pressed={plan === key}
-            >
-              <span className="text-sm font-semibold">{PLANS[key].label}</span>
-              <span className="mt-2 block text-xs text-muted-foreground">
-                De <span className="line-through">{PLANS[key].normal}</span>
+            <button key={key} type="button" onClick={() => setPlan(key)} aria-pressed={plan === key}
+              className={`rounded-xl border p-4 text-left transition ${plan === key ? "border-primary bg-primary/5 ring-1 ring-primary/30" : "border-border bg-card hover:border-primary/50"}`}>
+              <span className="flex items-center justify-between gap-2">
+                <strong className="text-sm">{PLANS[key].label}</strong>
+                {key === "anual" && <span className="text-[10px] font-bold text-primary">MAIOR ECONOMIA</span>}
               </span>
-              <strong className="mt-1 block text-2xl">
-                {PLANS[key].price}
-                <span className="ml-1 text-xs font-normal text-muted-foreground">/ mês</span>
-              </strong>
-              <span className="mt-1 inline-flex rounded-full bg-amber-500/10 px-2 py-1 text-[10px] font-bold text-amber-500">
-                {PLANS[key].discount}
-              </span>
-              <span className="mt-2 block text-xs text-muted-foreground">{PLANS[key].detail}</span>
-              <span className="mt-1 block text-xs font-semibold text-foreground">
-                Total do plano: {PLANS[key].total}
-              </span>
-              <span className="mt-2 block rounded-md bg-emerald-500/10 px-2 py-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                ◆ PIX · 10% OFF: {PLANS[key].pix}
-              </span>
-              <span className="mt-2 block text-xs font-semibold text-primary">
-                Cartão: até 12x sem juros
-              </span>
-              {plan === key && (
-                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary">
-                  <CheckCircle2 className="h-4 w-4" />
-                  Selecionado
-                </span>
-              )}
+              <strong className="mt-3 block text-2xl">{PLANS[key].price}<span className="ml-1 text-xs font-normal text-muted-foreground">/mês</span></strong>
+              <span className="mt-1 block text-xs text-muted-foreground">{PLANS[key].total} · {PLANS[key].detail}</span>
+              <span className="mt-2 block text-xs font-semibold text-primary">{PLANS[key].discount} na assinatura</span>
+              {plan === key && <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary"><CheckCircle2 className="h-3.5 w-3.5"/> Selecionado</span>}
             </button>
           ))}
         </div>
 
-        <section className="mt-6 rounded-xl border border-border bg-card p-5 sm:p-6">
-          <div className="flex items-start justify-between gap-3">
+        <section className="mt-5 rounded-xl border border-border bg-card p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-5">
             <div>
-              <p className="text-xs uppercase tracking-wider text-muted-foreground">
-                Plano selecionado
-              </p>
-              <p className="mt-1 text-lg font-semibold">{PLANS[plan].label}</p>
-              <p className="text-xs text-muted-foreground">{PLANS[plan].detail}</p>
-              <p className="mt-1 text-xs font-semibold text-foreground">
-                Total do plano: {PLANS[plan].total}
-              </p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                De <span className="line-through">{PLANS[plan].normal}</span>
-              </p>
-              <span className="mt-1 inline-flex rounded-full bg-amber-500/10 px-2 py-1 text-[10px] font-bold text-amber-500">
-                {PLANS[plan].discount}
-              </span>
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Resumo da assinatura</p>
+              <h2 className="mt-1 text-lg font-semibold">{PLANS[plan].label} · {PLANS[plan].detail}</h2>
+              <p className="mt-1 text-xs text-muted-foreground">De {PLANS[plan].normal} · {PLANS[plan].discount}</p>
+              <p className="mt-2 text-sm text-muted-foreground">Economia em relação ao preço normal: <strong className="text-primary">{PLANS[plan].saving}</strong></p>
             </div>
-            <div className="text-right">
-              <strong className="text-2xl">
-                {PLANS[plan].price}
-                <span className="ml-1 text-xs font-normal text-muted-foreground">/ mês</span>
-              </strong>
-              <p className="mt-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                ◆ Pix com 10% OFF: {PLANS[plan].pix} · Total: {PLANS[plan].pixTotal}
-              </p>
+            <div className="text-left sm:text-right">
+              <p className="text-xs text-muted-foreground">Total no cartão</p>
+              <strong className="text-2xl">{PLANS[plan].total}</strong>
+              <p className="mt-1 text-xs text-muted-foreground">Equivalente a {PLANS[plan].price}/mês</p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={checkout}
-            disabled={loading}
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                GERANDO PAGAMENTO...
-              </>
-            ) : (
-              <>
-                PAGAR COM INFINITEPAY
-                <CreditCard className="h-4 w-4" />
-              </>
-            )}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-emerald-500/8 p-3">
+            <div><p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Pix · 10% de desconto adicional</p><p className="mt-1 text-xs text-muted-foreground">Equivalente a {PLANS[plan].pix}</p></div>
+            <strong className="text-lg text-emerald-700 dark:text-emerald-400">{PLANS[plan].pixTotal}</strong>
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">No cartão de crédito, o checkout permite parcelamento em até 12x sem juros, conforme condições exibidas pela InfinitePay.</p>
+
+          <button type="button" onClick={checkout} disabled={loading}
+            className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
+            {loading ? <><Loader2 className="h-4 w-4 animate-spin"/> GERANDO PAGAMENTO...</> : <>CONTINUAR PARA PAGAMENTO <CreditCard className="h-4 w-4"/></>}
           </button>
 
           <div className="mt-4 flex items-start gap-2 text-xs leading-5 text-muted-foreground">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-            Sua assinatura só será liberada depois da confirmação do pagamento e da conclusão do
-            cadastro.
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary"/>
+            O acesso será liberado após a confirmação do pagamento e a conclusão do cadastro.
           </div>
-
-          {error && (
-            <p
-              role="alert"
-              className="mt-4 rounded-lg border border-destructive/30 p-3 text-sm text-destructive"
-            >
-              {error}
-            </p>
-          )}
+          {error && <p role="alert" className="mt-4 rounded-lg border border-destructive/30 p-3 text-sm text-destructive">{error}</p>}
         </section>
 
-        <p className="mt-8 text-center text-xs text-muted-foreground">
-          Parcelamento em até 12x sem juros no cartão de crédito, sujeito à disponibilidade e às
-          condições apresentadas no checkout da InfinitePay. A InfinitePay não realiza renovação
-          recorrente automática nesta integração. Para renovar, será necessário efetuar um novo
-          pagamento antes do vencimento.
+        <p className="mt-6 text-center text-xs leading-5 text-muted-foreground">
+          A assinatura não é renovada automaticamente nesta integração. Para continuar usando a plataforma após o período contratado, será necessário realizar uma nova compra.
         </p>
       </div>
     </main>
