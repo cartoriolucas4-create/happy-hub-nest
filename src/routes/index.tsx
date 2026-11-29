@@ -181,73 +181,32 @@ function Landing() {
       <section id="planos" className="scroll-mt-20 border-b border-border bg-card/25 py-16 sm:py-20">
         <div className="mx-auto max-w-6xl px-5 lg:px-8">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary">Planos e assinaturas</p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Sua barbearia completa, por um valor que cabe no seu negócio.</h2>
-            <p className="mt-4 text-sm leading-7 text-muted-foreground sm:text-base">Tenha agenda, equipe, clientes, vendas e financeiro organizados em uma única plataforma. Todos os planos oferecem acesso aos recursos; quanto maior o período, menor o investimento mensal.</p>
-            <div className="mt-5 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-xs font-semibold text-emerald-500">
-              <Zap className="h-4 w-4" /> PIX: MAIS 10% DE DESCONTO EM TODOS OS PLANOS
-            </div>
+            <p className="text-xs font-semibold uppercase tracking-[.22em] text-primary">Planos e assinaturas</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Escolha o período ideal para sua barbearia.</h2>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">Os mesmos recursos em todos os planos. Quanto maior o período, maior a economia.</p>
+            <p className="mt-3 text-xs font-semibold text-emerald-600 dark:text-emerald-400">10% de desconto adicional no Pix</p>
           </div>
 
-          <div className="mx-auto mt-12 grid max-w-5xl items-stretch gap-5 md:grid-cols-3 md:gap-4">
-            <article className="flex flex-col rounded-2xl border border-border bg-background p-5 shadow-sm transition-all hover:-translate-y-1 hover:border-primary/40 sm:p-6">
-              <div className="flex items-center justify-between"><span className="text-sm font-semibold">Mensal</span><span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-medium text-muted-foreground">Mais flexibilidade</span></div>
-              <p className="mt-2 min-h-10 text-xs leading-5 text-muted-foreground">Ideal para começar a organizar a operação sem compromisso de longo prazo.</p>
-              <div className="mt-4"><p className="text-xs text-muted-foreground">De <span className="line-through">R$ 79,90/mês</span> por</p><div className="mt-1"><span className="text-3xl font-bold tracking-tight">R$ 59,90</span><span className="ml-1 text-xs text-muted-foreground">/ mês</span></div></div>
-              <div className="mt-2 inline-flex w-fit rounded-full bg-amber-500/10 px-2.5 py-1 text-[11px] font-bold text-amber-500">25% OFF NA ASSINATURA</div>
-              <p className="mt-2 text-[11px] text-muted-foreground">Economize R$ 20,00 por mês em relação ao preço normal.</p>
-              <div className="mt-3 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2.5 text-xs text-emerald-600 dark:text-emerald-400"><span className="font-bold">◆ PIX · MAIS 10% OFF</span><strong className="mt-1 block text-base">R$ 53,91 / mês</strong></div>
-              <p className="mt-2 flex items-center gap-2 text-xs font-semibold text-primary"><CreditCard className="h-4 w-4"/> Ou parcele em até 12x sem juros no cartão de crédito.</p>
-              <div className="my-5 h-px bg-border" />
-              <ul className="flex-1 space-y-3 text-sm">
-                <li className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-primary"/> Acesso a todos os módulos da plataforma</li>
-                <li className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-primary"/> Agenda, clientes e profissionais</li>
-                <li className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-primary"/> Controle financeiro e vendas</li>
-                <li className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-primary"/> Acesso pelo computador e celular</li>
+          <div className="mx-auto mt-9 grid max-w-5xl items-stretch gap-4 md:grid-cols-3">
+            {[
+              { key: "mensal", name: "Mensal", monthly: "R$ 59,99", total: "R$ 59,99", pixMonthly: "R$ 53,99", pixTotal: "R$ 53,99", saving: "R$ 19,91", period: "30 dias", tag: "Mais flexibilidade" },
+              { key: "semestral", name: "Semestral", monthly: "R$ 39,99", total: "R$ 239,94", pixMonthly: "R$ 35,99", pixTotal: "R$ 215,95", saving: "R$ 239,46", period: "6 meses", tag: "50% de economia" },
+              { key: "anual", name: "Anual", monthly: "R$ 25,00", total: "R$ 299,99", pixMonthly: "R$ 22,50", pixTotal: "R$ 269,99", saving: "R$ 658,81", period: "12 meses", tag: "Melhor custo-benefício" },
+            ].map((p) => <article key={p.key} className={`flex flex-col rounded-2xl border bg-background p-5 sm:p-6 ${p.key === "anual" ? "border-primary shadow-lg shadow-primary/10" : "border-border"}`}>
+              <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">{p.name}</h3>{p.key === "anual" ? <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary">MAIOR ECONOMIA</span> : <span className="text-[10px] text-muted-foreground">{p.tag}</span>}</div>
+              <div className="mt-5"><p className="text-xs text-muted-foreground">Equivalente mensal</p><p className="mt-1 text-3xl font-bold tracking-tight">{p.monthly}<span className="ml-1 text-xs font-normal text-muted-foreground">/mês</span></p></div>
+              <div className="mt-3 space-y-1 text-xs text-muted-foreground"><p>Pagamento: <strong className="text-foreground">{p.total}</strong> · {p.period}</p><p>Economia vs. mensalidade de R$ 79,90: <strong className="text-primary">{p.saving}</strong></p></div>
+              <div className="mt-4 rounded-lg bg-emerald-500/8 px-3 py-3"><p className="text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">No Pix · 10% de desconto</p><p className="mt-1 text-lg font-bold text-emerald-700 dark:text-emerald-400">{p.pixTotal}<span className="ml-1 text-[10px] font-normal">à vista</span></p><p className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80">Equivale a {p.pixMonthly}/mês</p></div>
+              <p className="mt-3 text-[11px] text-muted-foreground">Cartão de crédito: até 12x sem juros, conforme checkout.</p>
+              <div className="my-4 h-px bg-border" />
+              <ul className="flex-1 space-y-2 text-xs leading-5 text-muted-foreground">
+                {["Agendamento online pelo Meu Link","Gestão completa da agenda","Cadastro e gerenciamento de clientes","Cadastro de barbeiros e profissionais","Cadastro de serviços e preços","Controle de horários e bloqueios","Gestão de vendas e despesas","Controle financeiro","Acesso pelo celular e computador"].map(item => <li key={item} className="flex gap-2"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"/><span>{item}</span></li>)}
+                {p.key === "semestral" && <li className="flex gap-2 font-medium text-foreground"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"/>Acesso garantido por 6 meses</li>}
+                {p.key === "anual" && <><li className="flex gap-2 font-medium text-foreground"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"/>Acesso garantido por 12 meses</li><li className="flex gap-2 font-medium text-foreground"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"/>Menor custo mensal e menos renovações</li></>}
               </ul>
-              <a href="/comprar?plano=mensal" className="mt-6 flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border px-4 py-3 text-sm font-semibold transition-colors hover:border-primary hover:text-primary">Escolher mensal <ArrowRight className="h-4 w-4"/></a>
-            </article>
-
-            <article className="relative z-10 flex flex-col rounded-2xl border-2 border-primary bg-gradient-to-b from-primary/[.12] via-background to-background p-5 shadow-[0_18px_55px_-22px_hsl(var(--primary)/.55)] md:my-[-10px] md:scale-[1.035] sm:p-6">
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary px-4 py-1.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground shadow-lg">Melhor custo-benefício</div>
-              <div className="mt-2 flex items-center justify-between"><span className="text-sm font-semibold text-primary">Anual</span><span className="rounded-full bg-red-500/15 px-3 py-1.5 text-[11px] font-bold text-red-500">ATÉ 69% OFF</span></div>
-              <p className="mt-2 min-h-10 text-xs leading-5 text-muted-foreground">A escolha inteligente para quem quer profissionalizar a gestão e economizar o ano inteiro.</p>
-              <div className="mt-4"><p className="text-xs text-muted-foreground">De <span className="line-through">R$ 79,90/mês</span> por</p><div className="mt-1"><span className="text-3xl font-bold tracking-tight">R$ 25,00</span><span className="ml-1 text-xs text-muted-foreground">/ mês</span></div></div>
-              <div className="mt-2 inline-flex w-fit rounded-full bg-amber-500/10 px-2.5 py-1 text-[11px] font-bold text-amber-500">69% OFF NA ASSINATURA</div>
-              <div className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-xs text-emerald-600 dark:text-emerald-400"><span className="font-bold">◆ PIX · MAIS 10% OFF</span><strong className="mt-1 block text-base">R$ 22,50 / mês</strong></div>
-              <p className="mt-2 flex items-center gap-2 text-xs font-semibold text-primary"><CreditCard className="h-4 w-4"/> Ou parcele em até 12x sem juros no cartão de crédito.</p>
-              <div className="my-5 h-px bg-primary/20" />
-              <ul className="flex-1 space-y-3 text-sm">
-                <li className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-primary"/> Todos os recursos da plataforma</li>
-                <li className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-primary"/> Uso ilimitado da plataforma durante a vigência</li>
-                <li className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-primary"/> Cadastro ilimitado de produtos e serviços</li>
-                <li className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-primary"/> Gestão de agenda, equipe, clientes e vendas</li>
-                <li className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-primary"/> Controle financeiro, despesas e relatórios</li>
-                <li className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-primary"/> Link de agendamento para seus clientes</li>
-                <li className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-primary"/> Mais economia: equivalente a R$ 25/mês</li>
-              </ul>
-              <a href="/comprar?plano=anual" className="mt-6 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-md transition-all hover:-translate-y-0.5 hover:bg-primary/90">Garantir plano anual <ArrowRight className="h-4 w-4"/></a>
-              <p className="mt-2 text-center text-[10px] font-medium text-primary">A opção mais econômica para sua barbearia</p>
-            </article>
-
-            <article className="flex flex-col rounded-2xl border border-border bg-background p-5 shadow-sm transition-all hover:-translate-y-1 hover:border-primary/40 sm:p-6">
-              <div className="flex items-center justify-between"><span className="text-sm font-semibold">Semestral</span><span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-medium text-muted-foreground">6 meses</span></div>
-              <p className="mt-2 min-h-10 text-xs leading-5 text-muted-foreground">Para quem busca um período maior de organização com economia intermediária.</p>
-              <div className="mt-4"><p className="text-xs text-muted-foreground">De <span className="line-through">R$ 79,90/mês</span> por</p><div className="mt-1"><span className="text-3xl font-bold tracking-tight">R$ 39,90</span><span className="ml-1 text-xs text-muted-foreground">/ mês</span></div></div>
-              <div className="mt-2 inline-flex w-fit rounded-full bg-amber-500/10 px-2.5 py-1 text-[11px] font-bold text-amber-500">50% OFF NA ASSINATURA</div>
-              <div className="mt-3 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2.5 text-xs text-emerald-600 dark:text-emerald-400"><span className="font-bold">◆ PIX · MAIS 10% OFF</span><strong className="mt-1 block text-base">R$ 35,91 / mês</strong></div>
-              <p className="mt-2 flex items-center gap-2 text-xs font-semibold text-primary"><CreditCard className="h-4 w-4"/> Ou parcele em até 12x sem juros no cartão de crédito.</p>
-              <div className="my-5 h-px bg-border" />
-              <ul className="flex-1 space-y-3 text-sm">
-                <li className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-primary"/> Acesso a todos os módulos da plataforma</li>
-                <li className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-primary"/> Agenda, clientes e profissionais</li>
-                <li className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-primary"/> Controle financeiro e vendas</li>
-                <li className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-primary"/> Acesso por 6 meses</li>
-              </ul>
-              <a href="/comprar?plano=semestral" className="mt-6 flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border px-4 py-3 text-sm font-semibold transition-colors hover:border-primary hover:text-primary">Escolher semestral <ArrowRight className="h-4 w-4"/></a>
-            </article>
+              <a href={`/comprar?plano=${p.key}`} className={`mt-5 flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition-colors ${p.key === "anual" ? "bg-primary text-primary-foreground hover:bg-primary/90" : "border border-border hover:border-primary hover:text-primary"}`}>Escolher plano <ArrowRight className="h-4 w-4"/></a>
+            </article>)}
           </div>
-
         </div>
       </section>
 
