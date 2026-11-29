@@ -78,9 +78,16 @@ function Agendar() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get("checkout") !== "retorno") return;
-    const orderNsu = params.get("order_nsu");
-    if (!orderNsu) return;
+    // InfinitePay appends these parameters to redirect_url. Do not depend
+    // exclusively on our marker: some redirects/legacy links may omit it.
+    const orderNsu = params.get("order_nsu") || params.get("orderNsu");
+    const looksLikeInfinitePayReturn =
+      params.get("checkout") === "retorno" ||
+      Boolean(orderNsu) ||
+      params.has("transaction_nsu") ||
+      params.has("receipt_url") ||
+      params.has("capture_method");
+    if (!looksLikeInfinitePayReturn || !orderNsu) return;
 
     let active = true;
     setCheckoutReturn("pending");
@@ -92,7 +99,7 @@ function Agendar() {
           const { data: result, error } = await supabase.functions.invoke("infinitepay-booking-status", {
             body: {
               order_nsu: orderNsu,
-              slug: params.get("slug"),
+              slug: params.get("slug") || params.get("invoice_slug"),
               transaction_nsu: params.get("transaction_nsu"),
               receipt_url: params.get("receipt_url"),
             },
@@ -103,7 +110,7 @@ function Agendar() {
               setReturnShopSlug(String(result?.shop_slug ?? slug));
               setReturnWhatsApp(String(result?.whatsapp ?? result?.telefone ?? base?.shop?.whatsapp ?? base?.shop?.telefone ?? ""));
               const cleanUrl = new URL(window.location.href);
-              ["checkout", "order_nsu", "slug", "transaction_nsu", "receipt_url", "capture_method"].forEach((key) => cleanUrl.searchParams.delete(key));
+              ["checkout", "order_nsu", "orderNsu", "slug", "invoice_slug", "transaction_nsu", "receipt_url", "capture_method"].forEach((key) => cleanUrl.searchParams.delete(key));
               window.history.replaceState({}, "", cleanUrl.toString());
             }
             return;
