@@ -139,7 +139,7 @@ function Agendar() {
     setHora("");
   }
   function selecionarData(novaData: string) { setData(novaData); setHora(""); }
-  function validarDados() { if (nome.trim().length < 3) return "Informe seu nome completo."; if (!isPhone(telefone)) return "Informe um telefone válido com DDD."; if (isInfinitePayCheckout && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) return "Informe um e-mail válido para preencher o checkout da InfinitePay."; return null; }
+  function validarDados() { if (nome.trim().length < 3) return "Informe seu nome completo."; if (!isPhone(telefone)) return "Informe um telefone válido com DDD."; const emailParts = email.trim().split("@"); if (isInfinitePayCheckout && (emailParts.length !== 2 || !emailParts[1].includes(".") || emailParts.some((part) => !part))) return "Informe um e-mail válido para preencher o checkout da InfinitePay."; return null; }
   function validarPagamento() { if (metodos.length === 0) return null; if (!paymentMethodId) return "Escolha um método de pagamento."; return null; }
   async function copiarPix() { if (!metodo?.pix_key) return; try { await navigator.clipboard.writeText(metodo.pix_key); toast.success("Chave Pix copiada!"); } catch { toast.error("Não foi possível copiar automaticamente."); } }
 
