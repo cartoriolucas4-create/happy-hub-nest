@@ -38,6 +38,8 @@ function Agendar() {
   const [whatsUrl, setWhatsUrl] = useState("");
   const [pendingAppointmentId, setPendingAppointmentId] = useState<string | null>(null);
   const [checkoutReturn, setCheckoutReturn] = useState<"paid" | "pending" | null>(null);
+  const [returnShopSlug, setReturnShopSlug] = useState("");
+  const [returnWhatsApp, setReturnWhatsApp] = useState("");
 
   const { data: base, isLoading } = useQuery({ queryKey: ["agendar-base", slug], queryFn: async () => {
     const shop = await supabase.from("barbershops").select("id, nome, slug, logo_url, cover_url, telefone, whatsapp, endereco, cidade, estado, instagram, facebook, descricao, cor_primaria, cor_secundaria, numero, complemento, bairro, cep, site_url, mensagem_whatsapp, slogan, sobre_experiencia, checkout_mode").eq("slug", slug).maybeSingle();
@@ -83,6 +85,8 @@ function Agendar() {
           if (!error && result?.status === "paid") {
             if (active) {
               setCheckoutReturn("paid");
+              setReturnShopSlug(String(result?.shop_slug ?? slug));
+              setReturnWhatsApp(String(result?.whatsapp ?? result?.telefone ?? base?.shop?.whatsapp ?? base?.shop?.telefone ?? ""));
               const cleanUrl = new URL(window.location.href);
               ["checkout", "order_nsu", "slug", "transaction_nsu", "receipt_url", "capture_method"].forEach((key) => cleanUrl.searchParams.delete(key));
               window.history.replaceState({}, "", cleanUrl.toString());
@@ -222,10 +226,22 @@ function Agendar() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  if (isLoading) return <Centro>Carregando...</Centro>;
-  if (!base) return <Centro><h1 className="text-3xl">Barbearia não encontrada.</h1><Link to="/" className="mt-4 inline-block text-primary underline">Voltar ao início</Link></Centro>;
-  if (checkoutReturn === "paid") return <Centro><Check className="mx-auto h-12 w-12 text-primary" aria-hidden="true" /><h1 className="mt-6 text-3xl">Pagamento recebido!</h1><p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">Seu pagamento foi confirmado pela InfinitePay. O agendamento foi registrado e aguarda a confirmação do horário pela barbearia.</p><Link to="/$slug" params={{ slug }} className="mt-6 inline-block rounded-sm border border-border px-6 py-3 text-sm hover:border-primary hover:text-primary">Voltar para a barbearia</Link></Centro>;
-  if (checkoutReturn === "pending") return <Centro><Clock3 className="mx-auto h-12 w-12 text-primary" aria-hidden="true" /><h1 className="mt-6 text-3xl">Pagamento em processamento</h1><p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">Ainda estamos aguardando a confirmação da InfinitePay. Se o valor já foi debitado, aguarde alguns instantes e entre em contato com a barbearia antes de realizar outro pagamento.</p><Link to="/$slug" params={{ slug }} className="mt-6 inline-block rounded-sm border border-border px-6 py-3 text-sm hover:border-primary hover:text-primary">Voltar para a barbearia</Link></Centro>;
+  if (isLoading && !checkoutReturn) return <Centro>Carregando...</Centro>;
+  if (checkoutReturn === "paid") {
+    const whatsappDigits = returnWhatsApp.replace(/\D/g, "");
+    const homeUrl = `/${encodeURIComponent(returnShopSlug || slug)}`;
+    return <Centro><div className="mx-auto flex max-w-md flex-col items-center">
+      <div className="flex h-16 w-16 items-center justify-center rounded-full border border-primary/40 bg-primary/10"><Check className="h-9 w-9 text-primary" aria-hidden="true" /></div>
+      <h1 className="mt-6 text-3xl font-bold uppercase leading-tight">Parabéns! Seu pagamento foi concluído com sucesso</h1>
+      <p className="mt-3 text-sm text-muted-foreground">A InfinitePay confirmou seu pagamento. O agendamento foi registrado e aguarda a confirmação do horário pela barbearia.</p>
+      <div className="mt-8 flex w-full flex-col gap-3">
+        <a href={homeUrl} className="flex min-h-12 w-full items-center justify-center rounded-md bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90">Voltar ao início</a>
+        {whatsappDigits.length >= 10 ? <a href={`https://wa.me/${whatsappDigits}`} target="_blank" rel="noopener noreferrer" className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-primary px-5 py-3 text-sm font-semibold text-primary transition hover:bg-primary/10"><MessageCircle className="h-5 w-5" />Mandar mensagem para a barbearia</a> : <p className="text-xs text-muted-foreground">O WhatsApp da barbearia não está cadastrado.</p>}
+      </div>
+    </div></Centro>;
+  }
+  if (checkoutReturn === "pending") return <Centro><div className="mx-auto max-w-md"><Clock3 className="mx-auto h-12 w-12 text-primary" aria-hidden="true" /><h1 className="mt-6 text-3xl">Pagamento em processamento</h1><p className="mx-auto mt-3 text-sm text-muted-foreground">Ainda estamos aguardando a confirmação da InfinitePay. Se o valor já foi debitado, aguarde alguns instantes e entre em contato com a barbearia antes de realizar outro pagamento.</p><a href={`/${encodeURIComponent(slug)}`} className="mt-8 inline-flex min-h-12 items-center justify-center rounded-md border border-primary px-6 py-3 text-sm text-primary">Voltar ao início</a></div></Centro>;
+  if (!base) return <Centro><h1 className="text-3xl">Barbearia não encontrada.</h1><a href="/" className="mt-4 inline-block text-primary underline">Voltar ao início</a></Centro>;
   const barbeiro = base.barbers.find((b) => b.id === barberId);
   const resumo: [string, string][] = [["Barbearia", base.shop.nome], ["Serviços", selectedServices.map((s) => s.nome).join(", ")], ["Barbeiro", barbeiro?.nome ?? ""], ["Data", brDate(data)], ["Horário", hora], ["Duração total", `${totalDuracao} minutos`], ["Valor total", brl(totalValor)], ["Cliente", nome.trim()], ["WhatsApp", telefone.trim()], ...(isInfinitePayCheckout ? [["Forma de pagamento", "Checkout online – InfinitePay"] as [string, string]] : metodo ? [["Forma de pagamento", metodo.name] as [string, string]] : []), ...(observacao.trim() ? [["Observação", observacao.trim()] as [string, string]] : [])];
 
