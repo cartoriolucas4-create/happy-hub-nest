@@ -607,3 +607,42 @@
     opacity: .75;
   }
 }
+
+
+/* Destaque do plano anual: feixe dourado percorre continuamente o botão. */
+@property --annual-light-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.annual-plan-light {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--primary) 65%, white);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 22%, transparent),
+              0 0 18px color-mix(in srgb, var(--primary) 24%, transparent);
+}
+.annual-plan-light::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--annual-light-angle),
+    transparent 0deg 285deg,
+    color-mix(in srgb, var(--primary) 45%, transparent) 305deg,
+    #fff4c2 320deg,
+    var(--primary) 333deg,
+    transparent 350deg 360deg
+  );
+  opacity: .95;
+  animation: annual-light-sweep 2.8s linear infinite;
+  mix-blend-mode: screen;
+}
+@keyframes annual-light-sweep {
+  to { --annual-light-angle: 360deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .annual-plan-light::after { animation: none; opacity: .2; }
+}
