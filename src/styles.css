@@ -554,3 +554,56 @@
 @media(prefers-reduced-motion:reduce) {
   .demo-touch-pointer,.demo-touch-pointer::before { animation:none!important; }
 }
+
+
+/* Public barbershop booking CTAs: animated light travels around the border.
+   The glow reads --primary, which is set per barbershop by accentStyle(). */
+@property --barber-border-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.barber-animated-border {
+  position: relative;
+  isolation: isolate;
+  z-index: 0;
+  --barber-border-thickness: 2px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.barber-animated-border::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: calc(-1 * var(--barber-border-thickness));
+  padding: var(--barber-border-thickness);
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--barber-border-angle),
+    transparent 0deg 275deg,
+    color-mix(in srgb, var(--primary) 28%, transparent) 294deg,
+    var(--primary) 315deg,
+    #ffffff 324deg,
+    var(--primary) 333deg,
+    transparent 350deg 360deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: barber-border-travel 3s linear infinite;
+  transition: filter 180ms ease;
+}
+.barber-animated-border:active::after {
+  filter: brightness(1.65) drop-shadow(0 0 5px var(--primary));
+  animation-duration: 1.1s;
+}
+@keyframes barber-border-travel {
+  to { --barber-border-angle: 360deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .barber-animated-border::after {
+    animation: none;
+    background: linear-gradient(var(--primary), var(--primary));
+    opacity: .75;
+  }
+}
