@@ -164,8 +164,15 @@ function Agendar() {
       const found = Array.isArray(customer) ? customer[0] : customer;
       if (found) {
         if (found.nome) setNome(String(found.nome));
-        if (found.email) setEmail(String(found.email));
-        if (!silencioso) toast.success("Cadastro encontrado! Nome e e-mail preenchidos automaticamente.");
+        if (found.email) {
+          const foundEmail = String(found.email);
+          setEmail(foundEmail);
+          try {
+            const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+            localStorage.setItem(storageKey, JSON.stringify({ ...saved, telefone: formatarTelefone(numero), nome: String(found.nome || saved.nome || ""), email: foundEmail }));
+          } catch { /* A busca do cadastro não depende do armazenamento local. */ }
+        }
+        if (!silencioso) toast.success(found.email ? "Cadastro encontrado! Nome e e-mail preenchidos automaticamente." : "Cadastro encontrado! Informe seu e-mail uma vez para salvá-lo nos próximos agendamentos.");
       }
     } catch (error) {
       lastLookupPhoneRef.current = "";
@@ -181,11 +188,12 @@ function Agendar() {
   function perguntarSalvarDados() {
     try {
       const saved = localStorage.getItem(storageKey);
+      const previous = saved ? JSON.parse(saved) as { telefone?: string; nome?: string; email?: string } : {};
       if (!saved) {
         const aceitar = window.confirm("Deseja salvar seu WhatsApp, nome e e-mail neste celular para preencher automaticamente nos próximos agendamentos?");
         if (!aceitar) return;
       }
-      localStorage.setItem(storageKey, JSON.stringify({ telefone, nome: nome.trim(), email: email.trim() }));
+      localStorage.setItem(storageKey, JSON.stringify({ telefone, nome: nome.trim(), email: email.trim() || previous.email || "" }));
     } catch { /* O agendamento continua mesmo se o navegador bloquear o armazenamento. */ }
   }
   function validarDados() { if (!isPhone(telefone)) return "Informe um WhatsApp válido com DDD."; if (nome.trim().length < 3) return "Informe seu nome completo."; const emailParts = email.trim().split("@"); if (isInfinitePayCheckout && (emailParts.length !== 2 || !emailParts[1].includes(".") || emailParts.some((part) => !part))) return "Informe um e-mail válido para preencher o checkout da InfinitePay."; return null; }
