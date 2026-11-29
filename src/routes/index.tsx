@@ -190,8 +190,8 @@ function Landing() {
           <div className="mx-auto mt-9 grid max-w-5xl items-stretch gap-4 md:grid-cols-3">
             {[
               { key: "mensal", name: "Mensal", monthly: "R$ 59,99", total: "R$ 59,99", pixMonthly: "R$ 53,99", pixTotal: "R$ 53,99", saving: "R$ 19,91", period: "30 dias", tag: "Mais flexibilidade" },
-              { key: "semestral", name: "Semestral", monthly: "R$ 39,99", total: "R$ 239,94", pixMonthly: "R$ 35,99", pixTotal: "R$ 215,95", saving: "R$ 239,46", period: "6 meses", tag: "50% de economia" },
               { key: "anual", name: "Anual", monthly: "R$ 25,00", total: "R$ 299,99", pixMonthly: "R$ 22,50", pixTotal: "R$ 269,99", saving: "R$ 658,81", period: "12 meses", tag: "Melhor custo-benefício" },
+              { key: "semestral", name: "Semestral", monthly: "R$ 39,99", total: "R$ 239,94", pixMonthly: "R$ 35,99", pixTotal: "R$ 215,95", saving: "R$ 239,46", period: "6 meses", tag: "50% de economia" },
             ].map((p) => <article key={p.key} className={`flex flex-col rounded-2xl border bg-background p-5 sm:p-6 ${p.key === "anual" ? "border-primary shadow-lg shadow-primary/10" : "border-border"}`}>
               <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">{p.name}</h3>{p.key === "anual" ? <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary">MAIOR ECONOMIA</span> : <span className="text-[10px] text-muted-foreground">{p.tag}</span>}</div>
               <div className="mt-5"><p className="text-xs text-muted-foreground">Equivalente mensal</p><p className="mt-1 text-3xl font-bold tracking-tight">{p.monthly}<span className="ml-1 text-xs font-normal text-muted-foreground">/mês</span></p></div>
@@ -204,7 +204,7 @@ function Landing() {
                 {p.key === "semestral" && <li className="flex gap-2 font-medium text-foreground"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"/>Acesso garantido por 6 meses</li>}
                 {p.key === "anual" && <><li className="flex gap-2 font-medium text-foreground"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"/>Acesso garantido por 12 meses</li><li className="flex gap-2 font-medium text-foreground"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"/>Menor custo mensal e menos renovações</li></>}
               </ul>
-              <a href={`/comprar?plano=${p.key}`} className={`mt-5 flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition-colors ${p.key === "anual" ? "bg-primary text-primary-foreground hover:bg-primary/90" : "border border-border hover:border-primary hover:text-primary"}`}>Escolher plano <ArrowRight className="h-4 w-4"/></a>
+              <a href={`/comprar?plano=${p.key}`} className={`mt-5 flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold transition-colors ${p.key === "anual" ? "annual-plan-light bg-primary text-primary-foreground hover:bg-primary/90" : "border border-border hover:border-primary hover:text-primary"}`}>Escolher plano <ArrowRight className="h-4 w-4"/></a>
             </article>)}
           </div>
         </div>
