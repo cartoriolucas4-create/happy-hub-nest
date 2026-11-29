@@ -83,8 +83,16 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
     }
 
-    const siteUrl = (Deno.env.get("PUBLIC_SITE_URL") || "https://agendocorte.com").replace(/\/$/, "");
-    const redirectUrl = `${siteUrl}/${encodeURIComponent(shop.slug)}/agendar?checkout=retorno&order_nsu=${encodeURIComponent(orderNsu)}`;
+    const configuredSiteUrl = Deno.env.get("PUBLIC_SITE_URL") || "https://agendocorte.com";
+    let siteOrigin: string;
+    try {
+      // The return URL must start at the app origin, never inherit a stale
+      // subpath such as /barbearia that could drop checkout query parameters.
+      siteOrigin = new URL(configuredSiteUrl).origin;
+    } catch {
+      siteOrigin = "https://agendocorte.com";
+    }
+    const redirectUrl = `${siteOrigin}/${encodeURIComponent(shop.slug)}/agendar?checkout=retorno&order_nsu=${encodeURIComponent(orderNsu)}`;
     const webhookUrl = `${supabaseUrl.replace(/\/$/, "")}/functions/v1/infinitepay-booking-webhook`;
     const response = await fetch("https://api.checkout.infinitepay.io/links", {
       method: "POST",
