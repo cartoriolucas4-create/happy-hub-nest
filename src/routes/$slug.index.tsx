@@ -38,7 +38,7 @@ function PaginaPublica() {
   const { data, isLoading, error } = useQuery({
     queryKey: ["public-shop", slug],
     queryFn: async () => {
-      const shop = await supabase.from("barbershops").select("*").eq("slug", slug).maybeSingle();
+      const shop = await supabase.from("barbershops").select("id, nome, slug, logo_url, cover_url, telefone, whatsapp, endereco, cidade, estado, instagram, facebook, descricao, cor_primaria, cor_secundaria, numero, complemento, bairro, cep, site_url, mensagem_whatsapp, slogan, sobre_experiencia, checkout_mode").eq("slug", slug).maybeSingle();
       if (shop.error) throw shop.error;
       if (!shop.data) return null;
       const [services, barbers, products, hours, logo, cover, galeria] = await Promise.all([
