@@ -25,6 +25,13 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const appointmentId = String(body?.appointment_id ?? "").trim();
     if (!/^[0-9a-f-]{36}$/i.test(appointmentId)) return json({ error: "invalid_appointment" }, 400);
+    const customer = body?.customer && typeof body.customer === "object" ? body.customer : {};
+    const customerName = String(customer.name ?? "").trim().slice(0, 120);
+    const customerEmail = String(customer.email ?? "").trim().slice(0, 160);
+    const customerPhone = String(customer.phone_number ?? "").replace(/[^+0-9]/g, "").slice(0, 16);
+    if (customerName.length < 3 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(customerEmail) || customerPhone.replace(/\\D/g, "").length < 10) {
+      return json({ error: "invalid_customer_data", message: "Informe nome, e-mail e telefone válidos para continuar." }, 400);
+    }
 
     const { data: appointment, error: appointmentError } = await admin
       .from("appointments")
@@ -60,10 +67,6 @@ Deno.serve(async (req: Request) => {
       .maybeSingle();
     if (existingError) throw existingError;
     if (existing?.status === "paid") return json({ error: "appointment_already_paid" }, 409);
-    if (existing?.status === "pending" && existing.checkout_url) {
-      return json({ checkout_url: existing.checkout_url, order_nsu: existing.order_nsu });
-    }
-
     orderNsu = existing?.order_nsu ?? "AG" + crypto.randomUUID().replaceAll("-", "").toUpperCase();
     if (existing) {
       const { error } = await admin.from("infinitepay_booking_orders")
@@ -92,6 +95,7 @@ Deno.serve(async (req: Request) => {
         redirect_url: redirectUrl,
         webhook_url: webhookUrl,
         items: [{ quantity: 1, price: amountCents, description: `Agendamento - ${shop.nome}` }],
+        customer: { name: customerName, email: customerEmail, phone_number: customerPhone },
       }),
     });
     const responseText = await response.text();
