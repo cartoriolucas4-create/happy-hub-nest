@@ -153,7 +153,7 @@ function Agendar() {
   }
   function selecionarData(novaData: string) { setData(novaData); setHora(""); }
   async function buscarClientePorWhatsApp() {
-    const digits = telefone.replace(/\\D/g, "");
+    const digits = telefone.replace(/\D/g, "");
     if (digits.length < 10 || clienteLookup) return;
     setClienteLookup(true);
     try {
@@ -195,6 +195,7 @@ function Agendar() {
           p_hora: hora,
           p_nome: nome.trim(),
           p_telefone: telefone.trim(),
+          p_email: email.trim() || null,
           ...(paymentMethodId ? { p_payment_method_id: paymentMethodId } : {}),
           ...(observacao.trim() ? { p_observacao: observacao.trim() } : {}),
         } as never);
