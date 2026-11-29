@@ -61,7 +61,7 @@ function Agendar() {
   } });
 
   useEffect(() => {
-    if (!base || typeof window === "undefined") return;
+    if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     if (params.get("checkout") !== "retorno") return;
     const orderNsu = params.get("order_nsu");
