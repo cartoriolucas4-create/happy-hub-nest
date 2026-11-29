@@ -29,7 +29,7 @@ Deno.serve(async (req: Request) => {
     const customerName = String(customer.name ?? "").trim().slice(0, 120);
     const customerEmail = String(customer.email ?? "").trim().slice(0, 160);
     const customerPhone = String(customer.phone_number ?? "").replace(/[^+0-9]/g, "").slice(0, 16);
-    if (customerName.length < 3 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(customerEmail) || customerPhone.replace(/\\D/g, "").length < 10) {
+    if (customerName.length < 3 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail) || customerPhone.replace(/\D/g, "").length < 10) {
       return json({ error: "invalid_customer_data", message: "Informe nome, e-mail e telefone válidos para continuar." }, 400);
     }
 
