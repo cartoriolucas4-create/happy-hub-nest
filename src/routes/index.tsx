@@ -196,7 +196,7 @@ function Landing() {
               <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">{p.name}</h3>{p.key === "anual" ? <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary">MAIOR ECONOMIA</span> : <span className="text-[10px] text-muted-foreground">{p.tag}</span>}</div>
               <div className="mt-5"><p className="text-xs text-muted-foreground">Equivalente mensal</p><p className="mt-1 text-3xl font-bold tracking-tight">{p.monthly}<span className="ml-1 text-xs font-normal text-muted-foreground">/mês</span></p></div>
               <div className="mt-3 space-y-1 text-xs text-muted-foreground"><p>Pagamento: <strong className="text-foreground">{p.total}</strong> · {p.period}</p><p>Economia vs. mensalidade de R$ 79,90: <strong className="text-primary">{p.saving}</strong></p></div>
-              <div className="mt-4 rounded-lg bg-emerald-500/8 px-3 py-3"><p className="text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">No Pix · 10% de desconto</p><p className="mt-1 text-lg font-bold text-emerald-700 dark:text-emerald-400">{p.pixTotal}<span className="ml-1 text-[10px] font-normal">à vista</span></p><p className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80">Equivale a {p.pixMonthly}/mês</p></div>
+              <div className="mt-4 rounded-lg bg-emerald-500/10 px-3 py-3"><p className="text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">No Pix · 10% de desconto</p><p className="mt-1 text-lg font-bold text-emerald-700 dark:text-emerald-400">{p.pixTotal}<span className="ml-1 text-[10px] font-normal">à vista</span></p><p className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80">Equivale a {p.pixMonthly}/mês</p></div>
               <p className="mt-3 text-[11px] text-muted-foreground">Cartão de crédito: até 12x sem juros, conforme checkout.</p>
               <div className="my-4 h-px bg-border" />
               <ul className="flex-1 space-y-2 text-xs leading-5 text-muted-foreground">
@@ -238,31 +238,6 @@ function Landing() {
         </div>
       </section>
 
-      <section id="recursos-planos" className="border-b border-border py-12 sm:py-16"><div className="mx-auto max-w-6xl px-5 lg:px-8">
-          <div className="mx-auto mt-14 max-w-5xl">
-            <div className="text-center"><p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Uma plataforma completa</p><h3 className="mt-2 text-2xl font-semibold tracking-tight">Tudo o que sua barbearia precisa para funcionar melhor.</h3><p className="mt-2 text-sm text-muted-foreground">Os recursos abaixo estão disponíveis em todos os planos.</p></div>
-            <div className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {resources.map(([Icon, title, description]) => <div key={title} className="rounded-xl border border-border bg-background p-4"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="h-4 w-4"/></span><h4 className="mt-3 text-sm font-semibold">{title}</h4><p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p></div>)}
-              <div className="rounded-xl border border-border bg-background p-4"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Receipt className="h-4 w-4"/></span><h4 className="mt-3 text-sm font-semibold">Vendas presenciais</h4><p className="mt-1 text-xs leading-5 text-muted-foreground">Registre vendas realizadas diretamente no balcão.</p></div>
-              <div className="rounded-xl border border-border bg-background p-4"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Wallet className="h-4 w-4"/></span><h4 className="mt-3 text-sm font-semibold">Despesas e custos</h4><p className="mt-1 text-xs leading-5 text-muted-foreground">Registre gastos e acompanhe os custos da operação.</p></div>
-              <div className="rounded-xl border border-border bg-background p-4"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><BarChart3 className="h-4 w-4"/></span><h4 className="mt-3 text-sm font-semibold">Indicadores e relatórios</h4><p className="mt-1 text-xs leading-5 text-muted-foreground">Tenha uma visão organizada dos resultados registrados.</p></div>
-              <div className="rounded-xl border border-border bg-background p-4"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Smartphone className="h-4 w-4"/></span><h4 className="mt-3 text-sm font-semibold">Acesso em qualquer tela</h4><p className="mt-1 text-xs leading-5 text-muted-foreground">Use no computador, tablet ou celular, de onde estiver.</p></div>
-            </div>
-          </div>
-
-          <div className="mx-auto mt-10 max-w-5xl rounded-2xl border border-border bg-background p-5 sm:p-7">
-            <div className="text-center"><h3 className="text-xl font-semibold">Por que o plano anual compensa mais?</h3><p className="mt-2 text-sm text-muted-foreground">Você mantém a operação organizada por 12 meses e paga muito menos pelo mesmo conjunto de recursos.</p></div>
-            <div className="mt-6 grid gap-4 text-center sm:grid-cols-3">
-              <div className="rounded-xl bg-card p-4"><p className="text-xs text-muted-foreground">Mensalidade equivalente</p><p className="mt-1 text-2xl font-bold">R$ 25,00</p><p className="mt-1 text-xs text-muted-foreground">no plano anual</p></div>
-              <div className="rounded-xl bg-card p-4"><p className="text-xs text-muted-foreground">Economia por mês</p><p className="mt-1 text-2xl font-bold text-primary">R$ 54,90</p><p className="mt-1 text-xs text-muted-foreground">no plano anual, em relação ao preço normal</p></div>
-              <div className="rounded-xl bg-card p-4"><p className="text-xs text-muted-foreground">Desconto adicional no Pix</p><p className="mt-1 text-2xl font-bold text-primary">10%</p><p className="mt-1 text-xs text-muted-foreground">em qualquer período</p></div>
-            </div>
-            <div className="mt-6 text-center"><a href="/comprar?plano=anual" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">Quero economizar com o anual <ArrowRight className="h-4 w-4"/></a></div>
-          </div>
-          <p className="mt-8 text-center text-xs text-muted-foreground">Pagamento processado com segurança pela InfinitePay. O desconto de 10% no Pix é aplicado ao valor do plano no pagamento.</p>
-          <div className="mt-4 flex justify-center"><Link to="/login" className="text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-primary">Já tem uma conta? Entrar</Link></div>
-        </div>
-      </section>
 
 
 
