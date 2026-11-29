@@ -86,11 +86,15 @@ Deno.serve(async (req: Request) => {
     const configuredSiteUrl = Deno.env.get("PUBLIC_SITE_URL") || "https://agendocorte.com";
     let siteOrigin: string;
     try {
-      // The return URL must start at the app origin, never inherit a stale
-      // subpath such as /barbearia that could drop checkout query parameters.
-      siteOrigin = new URL(configuredSiteUrl).origin;
+      const configured = new URL(configuredSiteUrl);
+      // While the custom domain DNS is being corrected, route payment returns
+      // through the stable Vercel production alias so the customer reaches the
+      // live app instead of the legacy GitHub Pages target.
+      siteOrigin = configured.hostname === "agendocorte.com" || configured.hostname === "www.agendocorte.com"
+        ? "https://minha-barbearia-cartoriolucas4-create.vercel.app"
+        : configured.origin;
     } catch {
-      siteOrigin = "https://agendocorte.com";
+      siteOrigin = "https://minha-barbearia-cartoriolucas4-create.vercel.app";
     }
     const redirectUrl = `${siteOrigin}/${encodeURIComponent(shop.slug)}/agendar?checkout=retorno&order_nsu=${encodeURIComponent(orderNsu)}`;
     const webhookUrl = `${supabaseUrl.replace(/\/$/, "")}/functions/v1/infinitepay-booking-webhook`;
