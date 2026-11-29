@@ -29,12 +29,12 @@ Deno.serve(async (req: Request) => {
       .eq("order_nsu", orderNsu).maybeSingle();
     if (error) throw error;
     if (!order) return json({ status: "not_found" }, 404);
-    if (order.status === "paid") return json({ status: "paid" });
-    if (!transactionNsu || !slug) return json({ status: "pending" });
-
     const { data: shop, error: shopError } = await admin.from("barbershops")
-      .select("infinitepay_handle").eq("id", order.barbershop_id).maybeSingle();
+      .select("infinitepay_handle,slug,whatsapp,telefone").eq("id", order.barbershop_id).maybeSingle();
     if (shopError) throw shopError;
+    const returnDetails = { shop_slug: shop?.slug ?? null, whatsapp: shop?.whatsapp ?? null, telefone: shop?.telefone ?? null };
+    if (order.status === "paid") return json({ status: "paid", ...returnDetails });
+    if (!transactionNsu || !slug) return json({ status: "pending" });
     const handle = String(shop?.infinitepay_handle ?? "").trim().replace(/^\$/, "");
     if (!handle) return json({ status: "pending" });
 
@@ -62,7 +62,7 @@ Deno.serve(async (req: Request) => {
       })
       .eq("order_nsu", orderNsu).eq("status", "pending");
     if (updateError) throw updateError;
-    return json({ status: "paid" });
+    return json({ status: "paid", ...returnDetails });
   } catch (error) {
     console.error("InfinitePay booking status error", error instanceof Error ? error.message : String(error));
     return json({ error: "status_check_failed" }, 500);
