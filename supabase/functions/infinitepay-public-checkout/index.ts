@@ -60,11 +60,17 @@ Deno.serve(async (request: Request) => {
 
     if (insertError) throw insertError;
 
+    const infinitePayApiKey = Deno.env.get("INFINITEPAY_API_KEY");
+    if (!infinitePayApiKey) {
+      throw new Error("INFINITEPAY_API_KEY secret is not available to this Edge Function");
+    }
+
     const response = await fetch("https://api.checkout.infinitepay.io/links", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
+        "X-Api-Key": infinitePayApiKey,
       },
       body: JSON.stringify({
         handle: "minhabarbeariapro",
@@ -78,6 +84,10 @@ Deno.serve(async (request: Request) => {
             description: selected.label,
           },
         ],
+        options: {
+          discounts: { pix: 10 },
+          payment_methods_enabled: ["credit_card", "pix"],
+        },
       }),
     });
 
