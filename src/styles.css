@@ -646,3 +646,28 @@
 @media (prefers-reduced-motion: reduce) {
   .annual-plan-light::after { animation: none; opacity: .2; }
 }
+
+
+/* Badge pulsante do plano anual, usando a cor primária da marca. */
+.annual-economy-badge {
+  position: relative;
+  white-space: nowrap;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 48%, transparent);
+  animation: annual-badge-pulse 1.8s ease-in-out infinite;
+}
+@keyframes annual-badge-pulse {
+  0%, 100% {
+    transform: scale(1);
+    filter: brightness(1);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 38%, transparent);
+  }
+  50% {
+    transform: scale(1.055);
+    filter: brightness(1.12);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 0%, transparent),
+                0 0 14px color-mix(in srgb, var(--primary) 52%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .annual-economy-badge { animation: none; }
+}
