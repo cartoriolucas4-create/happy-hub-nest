@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(url, key);
 
     const { data: publicOrder, error: publicLookupError } = await admin
-      .from("public_subscription_checkouts").select("order_nsu,amount_cents,status")
+      .from("public_subscription_checkouts").select("order_nsu,amount_cents,status,plan")
       .eq("order_nsu", order).maybeSingle();
     if (publicLookupError) throw publicLookupError;
 
@@ -108,7 +108,7 @@ Deno.serve(async (req: Request) => {
       console.error("InfinitePay subscription confirmation rejected", { order_nsu: order, result });
       return json(result, 409);
     }
-    return json({ ok: true, status: result.status ?? "paid", duplicate: result.duplicate ?? false });
+    if (result.status === "paid" && target.plan === "anual") {\n      const { error: referralError } = await admin.rpc("register_paid_affiliate_referral", { p_order_nsu: order, p_order_kind: "subscription" });\n      if (referralError) console.error("Affiliate referral registration failed", { order_nsu: order, message: referralError.message });\n    }\n    return json({ ok: true, status: result.status ?? "paid", duplicate: result.duplicate ?? false });
   } catch (error) {
     console.error("InfinitePay webhook error", errorDetails(error));
     return json({ error: "webhook_processing_error" }, 500);
