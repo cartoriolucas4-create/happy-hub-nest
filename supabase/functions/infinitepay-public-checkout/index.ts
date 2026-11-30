@@ -78,7 +78,10 @@ Deno.serve(async (request: Request) => {
         handle: "minhabarbeariapro",
         order_nsu: orderNsu,
         redirect_url: "https://agendocorte.com/cadastro?compra=" + encodeURIComponent(orderNsu),
-        webhook_url: "https://gozynjftplaquakpeprx.supabase.co/functions/v1/infinitepay-webhook",
+        webhook: {
+          url: "https://gozynjftplaquakpeprx.supabase.co/functions/v1/infinitepay-webhook",
+          events: ["paid", "settled", "refunded"],
+        },
         items: [
           {
             quantity: 1,
