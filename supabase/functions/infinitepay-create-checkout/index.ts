@@ -35,7 +35,8 @@ Deno.serve(async (req: Request) => {
     if (authError || !user) return json({ error: "unauthorized" }, 401);
 
     const body = await req.json();
-    const plan = String(body?.plan ?? "") as keyof typeof plans;\n    const affiliateCode = typeof body?.affiliate_code === "string" ? body.affiliate_code.trim().toUpperCase().slice(0, 32) : null;
+    const plan = String(body?.plan ?? "") as keyof typeof plans;
+    const affiliateCode = typeof body?.affiliate_code === "string" ? body.affiliate_code.trim().toUpperCase().slice(0, 32) : null;
     if (!Object.prototype.hasOwnProperty.call(plans, plan)) return json({ error: "invalid_plan" }, 400);
 
     const admin = createClient(url, service);
