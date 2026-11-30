@@ -59,6 +59,12 @@ Deno.serve(async (req: Request) => {
       return json({ error: "order_not_found" }, 404);
     }
     if (["paid", "held", "claimed"].includes(target.status)) {
+      if (target.status === "paid" && target.plan === "anual" && !publicOrder) {
+        const { error: referralError } = await admin.rpc("register_paid_affiliate_referral", {
+          p_order_nsu: order, p_order_kind: "subscription",
+        });
+        if (referralError) throw referralError;
+      }
       return json({ ok: true, duplicate: true, status: target.status });
     }
     if (target.status !== "pending") return json({ error: "invalid_order_state" }, 400);
