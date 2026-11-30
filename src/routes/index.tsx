@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { createElement, useEffect, useState } from "react";
+import { createElement, useEffect, useRef, useState } from "react";
 import {
   ArrowRight, CalendarClock, CalendarDays, Check, ChevronRight, Clock3,
   CreditCard, DollarSign, Link2, Menu, Monitor, Scissors, Smartphone,
   Tablet, UserCog, Users, X, BarChart3, ShieldCheck, Zap, CircleHelp,
   Phone, Video, MoreVertical, CheckCheck, Send, MessageCircle,
-  CalendarCheck, Wallet, TrendingUp, Receipt, ArrowDownLeft, ArrowUpRight,
+  CalendarCheck, Wallet, TrendingUp, Receipt, ArrowDownLeft, ArrowUpRight, Volume2, VolumeX,
 } from "lucide-react";
 import heroImg from "@/assets/hero-barbearia.jpg";
 
@@ -56,19 +56,41 @@ const demoScenes = [
 
 function ProductDemo() {
   const [scene, setScene] = useState(0);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const phoneRef = useRef<HTMLDivElement>(null);
+  const [videoReady, setVideoReady] = useState(false);
+  const [muted, setMuted] = useState(true);
   useEffect(() => {
+    const node = phoneRef.current;
+    const video = videoRef.current;
+    if (!node || !video) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting && video.readyState >= 2) {
+        void video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
+    }, { threshold: 0.3 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (videoReady) return;
     const delay = scene < 5 ? 3360 : 4800;
     const timer = window.setTimeout(() => setScene(current => (current + 1) % demoScenes.length), delay);
     return () => window.clearTimeout(timer);
-  }, [scene]);
+  }, [scene, videoReady]);
   const current = demoScenes[scene] ?? demoScenes[0]!;
   const manager = current.phase === "manager";
   return <div className="product-demo-wrap">
     <div className="product-demo-glow" />
-    <div className="product-demo-phone">
+    <div ref={phoneRef} className="product-demo-phone">
       <div className="product-demo-island" />
       <div className="product-demo-status"><span>9:41</span><span>●●●　▰</span></div>
-      <div className="product-demo-screen">
+      <div className="product-demo-screen" style={{ position: "relative" }}>
+        <video ref={videoRef} src="/minha-barbearia-demo.mp4" autoPlay muted={muted} loop playsInline preload="metadata" onLoadedData={() => setVideoReady(true)} onError={() => setVideoReady(false)} aria-label="Vídeo de demonstração da Minha Barbearia" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", zIndex: videoReady ? 2 : -1, opacity: videoReady ? 1 : 0 }} />
+        {videoReady && <button type="button" aria-label={muted ? "Ativar áudio do vídeo" : "Silenciar vídeo"} onClick={() => { const next = !muted; setMuted(next); if (videoRef.current) videoRef.current.muted = next; }} style={{ position: "absolute", right: 12, bottom: 14, zIndex: 3, display: "grid", placeItems: "center", width: 34, height: 34, borderRadius: "50%", background: "rgba(0,0,0,.65)", color: "#fff" }}>{muted ? <VolumeX size={17} /> : <Volume2 size={17} />}</button>}
+        <div style={{ display: videoReady ? "none" : undefined }}>
         <div key={scene} className="demo-touch-pointer" aria-hidden="true" style={{ left: `${[44,50,52,57,50,78,76,74,72,76][scene]}%`, top: `${[33,74,43,48,78,58,52,68,66,60][scene]}%` }} />
         {scene === 0 ? <div className="demo-whatsapp">
           <div className="demo-wa-header"><span className="demo-wa-back">‹</span><span className="demo-wa-avatar">MB</span><span className="min-w-0 flex-1"><b>Minha Barbearia</b><small>Perfil comercial</small></span><Video size={16}/><Phone size={15}/><MoreVertical size={16}/></div>
@@ -91,13 +113,14 @@ function ProductDemo() {
           : <><div className="demo-manager-title"><TrendingUp size={16}/> Relatório de resultados</div><div className="demo-report-total"><small>FATURAMENTO NO MÊS</small><b>R$ 12.450,00</b><em>↑ 18% em relação ao mês anterior</em></div><div className="demo-manager-chart demo-report-chart">{[40,58,48,70,62,88,75,100,82,91].map((h,i)=><i key={i} style={{height:h+"%"}}/>)}</div><div className="demo-manager-row"><span><strong>Serviços realizados</strong><small>Atendimentos concluídos</small></span><b>214</b></div><div className="demo-manager-row"><span><strong>Ticket médio</strong><small>Por atendimento</small></span><b>R$ 58,18</b></div></>}
           <div className="demo-bottom-nav"><span>⌂<small>Início</small></span><span>▦<small>Agenda</small></span><span>＋<small>Vendas</small></span><span>◷<small>Financeiro</small></span></div>
         </div>}
+        </div>
       </div>
     </div>
     <div className="product-demo-caption">
-      <div className="flex items-center justify-between gap-3"><span className="text-[10px] font-bold uppercase tracking-[.18em] text-primary">Uma jornada do agendamento à gestão</span><span className="text-[10px] text-muted-foreground">{manager ? "02 / 02 · GESTOR" : "01 / 02 · CLIENTE"}</span></div>
-      <h3 className="mt-2 text-lg font-semibold">{current.label}</h3><p className="mt-1 min-h-10 text-sm leading-6 text-muted-foreground">{current.caption}</p>
-      <div className="mt-4 flex gap-1.5">{demoScenes.map((s,i)=><button key={s.label} type="button" aria-label={`Ir para etapa ${i+1}: ${s.label}`} onClick={()=>setScene(i)} className={`h-1.5 flex-1 rounded-full transition-colors ${i===scene?"bg-primary":"bg-border"}`}/>)}</div>
-      <div className="mt-3 flex items-center justify-between text-[10px] text-muted-foreground"><span>CLIENTE</span><span>GESTOR</span></div>
+      <div className="flex items-center justify-between gap-3"><span className="text-[10px] font-bold uppercase tracking-[.18em] text-primary">Uma jornada do agendamento à gestão</span><span className="text-[10px] text-muted-foreground">{videoReady ? "VÍDEO DEMONSTRATIVO" : manager ? "02 / 02 · GESTOR" : "01 / 02 · CLIENTE"}</span></div>
+      <h3 className="mt-2 text-lg font-semibold">{videoReady ? "Conheça a Minha Barbearia" : current.label}</h3><p className="mt-1 min-h-10 text-sm leading-6 text-muted-foreground">{videoReady ? "Veja como a plataforma facilita o agendamento e a gestão da sua barbearia." : current.caption}</p>
+      {!videoReady && <div className="mt-4 flex gap-1.5">{demoScenes.map((s,i)=><button key={s.label} type="button" aria-label={`Ir para etapa ${i+1}: ${s.label}`} onClick={()=>setScene(i)} className={`h-1.5 flex-1 rounded-full transition-colors ${i===scene?"bg-primary":"bg-border"}`}/>)}</div>}
+      {!videoReady && <div className="mt-3 flex items-center justify-between text-[10px] text-muted-foreground"><span>CLIENTE</span><span>GESTOR</span></div>}
     </div>
   </div>;
 }
