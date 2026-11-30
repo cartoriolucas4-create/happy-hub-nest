@@ -46,7 +46,7 @@ Deno.serve(async (req: Request) => {
     const selected = plans[plan];
     order = "MB" + crypto.randomUUID().replaceAll("-", "").toUpperCase();
     const { error: insertError } = await admin.from("subscription_orders").insert({
-      order_nsu: order, user_id: user.id, barbershop_id: shop.id, plan, amount_cents: selected.amount,
+      order_nsu: order, user_id: user.id, barbershop_id: shop.id, plan, amount_cents: selected.amount, affiliate_code: affiliateCode,
     });
     if (insertError) throw insertError;
 
