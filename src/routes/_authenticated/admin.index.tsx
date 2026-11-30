@@ -4,6 +4,7 @@ import { useState } from "react";
 import { DollarSign, FileText, TrendingDown, WalletCards } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell, Empty, btn, btnGhost, input } from "@/components/admin/AdminShell";
+import { LicenseBannerWithAds } from "@/components/admin/LicenseBannerWithAds";
 import { DashboardCharts } from "@/components/admin/DashboardCharts";
 import { SetupChecklist } from "@/components/admin/SetupChecklist";
 import { useShop } from "@/lib/shop";
