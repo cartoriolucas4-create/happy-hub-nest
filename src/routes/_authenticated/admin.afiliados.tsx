@@ -30,9 +30,10 @@ function AfiliadosPage() {
 
   useEffect(() => {
     let active = true;
+    let firstLoad = true;
     async function load() {
       if (!shop?.id) { setLoading(false); return; }
-      if (!profile) setLoading(true);
+      if (firstLoad) setLoading(true);
       setLoadError(null);
       try {
         const { data: p, error: pe } = await supabase.rpc("my_affiliate_profile");
@@ -48,7 +49,7 @@ function AfiliadosPage() {
         if (rwe) throw rwe;
         if (active) { setReferrals((r ?? []) as Referral[]); setRewards((rw ?? []) as Reward[]); setLastUpdated(new Date()); }
       } catch (e) { if (active) { const message = e instanceof Error ? e.message : "Não foi possível carregar o programa."; setLoadError(message); toast.error(message); } }
-      finally { if (active) setLoading(false); }
+      finally { if (active) setLoading(false); firstLoad = false; }
     }
     void load();
     const refresh = window.setInterval(() => { void load(); }, 30_000);
