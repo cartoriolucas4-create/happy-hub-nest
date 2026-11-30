@@ -43,13 +43,32 @@ Deno.serve(async (request: Request) => {
 
     const body = await request.json();
     const plan = typeof body?.plan === "string" ? body.plan : "";
-    const affiliateCode = typeof body?.affiliate_code === "string" ? body.affiliate_code.trim().toUpperCase().slice(0, 32) : null;
+    const requestedAffiliateCode = typeof body?.affiliate_code === "string"
+      ? body.affiliate_code.trim().toUpperCase()
+      : null;
 
     if (!Object.prototype.hasOwnProperty.call(plans, plan)) {
       return jsonResponse({ error: "invalid_plan" }, 400);
     }
+    if (requestedAffiliateCode && !/^[A-Z0-9]{6,32}$/.test(requestedAffiliateCode)) {
+      return jsonResponse({ error: "invalid_affiliate_code" }, 400);
+    }
 
     admin = createClient(supabaseUrl, serviceRoleKey);
+    let affiliateCode: string | null = null;
+    if (plan === "anual" && requestedAffiliateCode) {
+      // Never trust a referral code supplied by the browser. Only persist a
+      // code that currently belongs to an active affiliate profile.
+      const { data: affiliate, error: affiliateError } = await admin
+        .from("affiliate_profiles")
+        .select("referral_code")
+        .eq("referral_code", requestedAffiliateCode)
+        .eq("active", true)
+        .maybeSingle();
+      if (affiliateError) throw affiliateError;
+      if (!affiliate) return jsonResponse({ error: "invalid_affiliate_code" }, 400);
+      affiliateCode = affiliate.referral_code;
+    }
     const selected = plans[plan as keyof typeof plans];
     orderNsu = "MBP" + crypto.randomUUID().replaceAll("-", "").toUpperCase();
 
