@@ -49,7 +49,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: pending, error: lookupError } = publicOrder
       ? { data: null, error: null }
-      : await admin.from("subscription_orders").select("order_nsu,amount_cents,status")
+      : await admin.from("subscription_orders").select("order_nsu,amount_cents,status,plan")
           .eq("order_nsu", order).maybeSingle();
     if (lookupError) throw lookupError;
 
