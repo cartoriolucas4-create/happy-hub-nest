@@ -59,6 +59,7 @@ function ProductDemo() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const phoneRef = useRef<HTMLDivElement>(null);
   const [videoReady, setVideoReady] = useState(false);
+  const [videoError, setVideoError] = useState(false);
   const [muted, setMuted] = useState(true);
   useEffect(() => {
     const node = phoneRef.current;
@@ -88,9 +89,9 @@ function ProductDemo() {
       <div className="product-demo-island" />
       <div className="product-demo-status"><span>9:41</span><span>●●●　▰</span></div>
       <div className="product-demo-screen" style={{ position: "relative" }}>
-        <video ref={videoRef} src="/minha-barbearia-demo.mp4" autoPlay muted={muted} loop playsInline preload="metadata" onLoadedData={() => setVideoReady(true)} onError={() => setVideoReady(false)} aria-label="Vídeo de demonstração da Minha Barbearia" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", zIndex: videoReady ? 2 : -1, opacity: videoReady ? 1 : 0 }} />
-        {videoReady && <button type="button" aria-label={muted ? "Ativar áudio do vídeo" : "Silenciar vídeo"} onClick={() => { const next = !muted; setMuted(next); if (videoRef.current) videoRef.current.muted = next; }} style={{ position: "absolute", right: 12, bottom: 14, zIndex: 3, display: "grid", placeItems: "center", width: 34, height: 34, borderRadius: "50%", background: "rgba(0,0,0,.65)", color: "#fff" }}>{muted ? <VolumeX size={17} /> : <Volume2 size={17} />}</button>}
-        <div style={{ display: videoReady ? "none" : undefined }}>
+        <video ref={videoRef} src="/minha-barbearia-demo.mp4" autoPlay muted={muted} loop playsInline controls preload="auto" onLoadedData={() => { setVideoError(false); setVideoReady(true); }} onError={() => { setVideoReady(false); setVideoError(true); }} aria-label="Vídeo real de demonstração da Minha Barbearia" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", background: "#050505", zIndex: videoReady ? 2 : 0, opacity: videoReady ? 1 : 0 }} />
+        {!videoReady && <div role={videoError ? "alert" : "status"} className="absolute inset-0 z-[1] grid place-items-center bg-[#050505] px-5 text-center text-sm text-white"><div><span className="mb-3 block text-2xl"> {videoError ? "⚠" : "▶"} </span><strong>{videoError ? "Vídeo demonstrativo indisponível" : "Carregando demonstração em vídeo…"}</strong><p className="mt-2 text-xs text-white/65">{videoError ? "O arquivo de vídeo não pôde ser carregado. A demonstração não será substituída por uma animação." : "Aguarde enquanto o vídeo real é carregado."}</p></div></div>}
+        <div aria-hidden="true" style={{ display: "none" }}>
         <div key={scene} className="demo-touch-pointer" aria-hidden="true" style={{ left: `${[44,50,52,57,50,78,76,74,72,76][scene]}%`, top: `${[33,74,43,48,78,58,52,68,66,60][scene]}%` }} />
         {scene === 0 ? <div className="demo-whatsapp">
           <div className="demo-wa-header"><span className="demo-wa-back">‹</span><span className="demo-wa-avatar">MB</span><span className="min-w-0 flex-1"><b>Minha Barbearia</b><small>Perfil comercial</small></span><Video size={16}/><Phone size={15}/><MoreVertical size={16}/></div>
@@ -117,10 +118,8 @@ function ProductDemo() {
       </div>
     </div>
     <div className="product-demo-caption">
-      <div className="flex items-center justify-between gap-3"><span className="text-[10px] font-bold uppercase tracking-[.18em] text-primary">Uma jornada do agendamento à gestão</span><span className="text-[10px] text-muted-foreground">{videoReady ? "VÍDEO DEMONSTRATIVO" : manager ? "02 / 02 · GESTOR" : "01 / 02 · CLIENTE"}</span></div>
-      <h3 className="mt-2 text-lg font-semibold">{videoReady ? "Conheça a Minha Barbearia" : current.label}</h3><p className="mt-1 min-h-10 text-sm leading-6 text-muted-foreground">{videoReady ? "Veja como a plataforma facilita o agendamento e a gestão da sua barbearia." : current.caption}</p>
-      {!videoReady && <div className="mt-4 flex gap-1.5">{demoScenes.map((s,i)=><button key={s.label} type="button" aria-label={`Ir para etapa ${i+1}: ${s.label}`} onClick={()=>setScene(i)} className={`h-1.5 flex-1 rounded-full transition-colors ${i===scene?"bg-primary":"bg-border"}`}/>)}</div>}
-      {!videoReady && <div className="mt-3 flex items-center justify-between text-[10px] text-muted-foreground"><span>CLIENTE</span><span>GESTOR</span></div>}
+      <div className="flex items-center justify-between gap-3"><span className="text-[10px] font-bold uppercase tracking-[.18em] text-primary">Uma jornada do agendamento à gestão</span><span className="text-[10px] text-muted-foreground">{videoReady ? "VÍDEO DEMONSTRATIVO" : videoError ? "FALHA NO VÍDEO" : "CARREGANDO VÍDEO"}</span></div>
+      <h3 className="mt-2 text-lg font-semibold">{videoReady ? "Conheça a Minha Barbearia" : videoError ? "Não foi possível reproduzir o vídeo" : "Carregando vídeo demonstrativo"}</h3><p className="mt-1 min-h-10 text-sm leading-6 text-muted-foreground">{videoReady ? "Veja como a plataforma facilita o agendamento e a gestão da sua barbearia." : videoError ? "A demonstração original precisa estar disponível para reprodução. Nenhuma animação substitui o vídeo." : "O vídeo real está sendo carregado."}</p>
     </div>
   </div>;
 }
