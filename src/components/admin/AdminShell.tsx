@@ -39,10 +39,7 @@ export function AdminShell({ title, subtitle, actions, children }: { title: stri
   const { data: shop } = useShop();
   const { data: isSuperAdmin } = useIsSuperAdmin();
 
-  const {
-    data: pendingAgendamentos = 0,
-    isError: pendingAgendamentosError,
-  } = useQuery({
+  const { data: pendingAgendamentos = 0, isError: pendingAgendamentosError } = useQuery({
     queryKey: ["pending-agendamentos", shop?.id],
     enabled: Boolean(shop?.id),
     refetchInterval: 10000,
@@ -63,7 +60,8 @@ export function AdminShell({ title, subtitle, actions, children }: { title: stri
       const dataInicio = toLocalDate(firstDayNextMonth);
       const dataFim = toLocalDate(lastDayNextMonth);
 
-      const { count, error } = await supabase.from("appointments")
+      const { count, error } = await supabase
+        .from("appointments")
         .select("id", { count: "exact", head: true })
         .eq("barbershop_id", shop!.id)
         .eq("status", "pendente")
