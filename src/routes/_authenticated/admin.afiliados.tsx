@@ -4,7 +4,6 @@ import { Copy, Gift, Link2, MessageCircle, Users, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell } from "@/components/admin/AdminShell";
-import { useShop } from "@/lib/shop";
 
 export const Route = createFileRoute("/_authenticated/admin/afiliados")({
   head: () => ({ meta: [{ title: "Programa de Afiliados | Minha Barbearia" }, { name: "robots", content: "noindex" }] }),
@@ -18,7 +17,6 @@ type Reward = { id: string; referrals_used: number; annual_price_cents: number; 
 const money = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 function AfiliadosPage() {
-  const { data: shop } = useShop();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [referrals, setReferrals] = useState<Referral[]>([]);
   const [rewards, setRewards] = useState<Reward[]>([]);
@@ -32,7 +30,6 @@ function AfiliadosPage() {
     let active = true;
     let firstLoad = true;
     async function load() {
-      if (!shop?.id) { setLoading(false); return; }
       if (firstLoad) setLoading(true);
       setLoadError(null);
       try {
@@ -54,7 +51,7 @@ function AfiliadosPage() {
     void load();
     const refresh = window.setInterval(() => { void load(); }, 30_000);
     return () => { active = false; window.clearInterval(refresh); };
-  }, [shop?.id]);
+  }, []);
 
   const confirmed = referrals.filter(r => r.status === "confirmed");
   const availableReferrals = confirmed.filter(r => !r.consumed_at);
