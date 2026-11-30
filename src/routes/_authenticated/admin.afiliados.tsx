@@ -51,7 +51,8 @@ function AfiliadosPage() {
   }, [shop?.id]);
 
   const confirmed = referrals.filter(r => r.status === "confirmed");
-  const availableReferrals = confirmed.filter(r => !r.consumed_at);\n  const totalCents = availableReferrals.reduce((sum, r) => sum + r.reward_cents, 0);
+  const availableReferrals = confirmed.filter(r => !r.consumed_at);
+  const totalCents = availableReferrals.reduce((sum, r) => sum + r.reward_cents, 0);
   const annualPrice = 29999;
   const referralsNeeded = Math.ceil(annualPrice / 10000);
   const pendingToReward = Math.max(0, annualPrice - totalCents);
