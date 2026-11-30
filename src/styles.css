@@ -609,42 +609,30 @@
 }
 
 
-/* Destaque do plano anual: feixe dourado percorre continuamente o botão. */
-@property --annual-light-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
+/* Plano anual: contorno dourado completo ao redor do botão, sem feixe giratório. */
 .annual-plan-light {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--primary) 65%, white);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 22%, transparent),
-              0 0 18px color-mix(in srgb, var(--primary) 24%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 75%, white);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 30%, transparent),
+              0 0 16px color-mix(in srgb, var(--primary) 22%, transparent);
 }
 .annual-plan-light::after {
   content: "";
   position: absolute;
-  inset: -2px;
+  inset: -5px;
+  border: 2px solid color-mix(in srgb, var(--primary) 80%, white);
+  border-radius: inherit;
   pointer-events: none;
-  background: conic-gradient(
-    from var(--annual-light-angle),
-    transparent 0deg 285deg,
-    color-mix(in srgb, var(--primary) 45%, transparent) 305deg,
-    #fff4c2 320deg,
-    var(--primary) 333deg,
-    transparent 350deg 360deg
-  );
-  opacity: .95;
-  animation: annual-light-sweep 2.8s linear infinite;
-  mix-blend-mode: screen;
+  opacity: .72;
+  animation: annual-outline-pulse 2.2s ease-in-out infinite;
 }
-@keyframes annual-light-sweep {
-  to { --annual-light-angle: 360deg; }
+@keyframes annual-outline-pulse {
+  0%, 100% { opacity: .48; box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 0%, transparent); }
+  50% { opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent), 0 0 15px color-mix(in srgb, var(--primary) 38%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .annual-plan-light::after { animation: none; opacity: .2; }
+  .annual-plan-light::after { animation: none; opacity: .85; }
 }
 
 
