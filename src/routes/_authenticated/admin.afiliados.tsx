@@ -24,7 +24,7 @@ function AfiliadosPage() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [claiming, setClaiming] = useState(false);
-  const shareUrl = useMemo(() => profile ? "https://agendocorte.com/comprar?indicacao=" + encodeURIComponent(profile.referral_code) : "", [profile]);
+  const shareUrl = useMemo(() => profile ? "https://agendocorte.com/?indicacao=" + encodeURIComponent(profile.referral_code) : "", [profile]);
 
   useEffect(() => {
     let active = true;
