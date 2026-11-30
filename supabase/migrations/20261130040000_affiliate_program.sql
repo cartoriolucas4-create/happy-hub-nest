@@ -70,7 +70,7 @@ begin
  elsif p_order_kind='public' then
    select affiliate_code,status,claimed_by,barbershop_id into v_code,v_status,v_user,v_shop from public.public_subscription_checkouts where order_nsu=p_order_nsu;
  else return jsonb_build_object('ok',false,'reason','invalid_order_kind'); end if;
- if v_status <> 'paid' then return jsonb_build_object('ok',false,'reason','payment_not_confirmed'); end if;
+ if v_status not in ('paid','claimed') then return jsonb_build_object('ok',false,'reason','payment_not_confirmed'); end if;
  if coalesce(v_code,'')='' then return jsonb_build_object('ok',true,'ignored',true); end if;
  select * into v_profile from public.affiliate_profiles where referral_code=upper(v_code) and active=true;
  if not found then return jsonb_build_object('ok',true,'ignored',true); end if;
