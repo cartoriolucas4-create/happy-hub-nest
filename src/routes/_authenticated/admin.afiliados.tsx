@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_authenticated/admin/afiliados")({
 });
 
 type Profile = { id: string; referral_code: string; active: boolean };
-type Referral = { id: string; order_nsu: string; status: string; reward_cents: number; paid_at: string };
+type Referral = { id: string; order_nsu: string; status: string; reward_cents: number; paid_at: string; consumed_at: string | null };
 type Reward = { id: string; referrals_used: number; annual_price_cents: number; granted_at: string; access_expires_at: string };
 
 const money = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -37,7 +37,7 @@ function AfiliadosPage() {
         if (!active) return;
         setProfile(p as Profile);
         const [{ data: r, error: re }, { data: rw, error: rwe }] = await Promise.all([
-          supabase.from("affiliate_referrals").select("id,order_nsu,status,reward_cents,paid_at").eq("affiliate_profile_id", (p as Profile).id).order("paid_at", { ascending: false }),
+          supabase.from("affiliate_referrals").select("id,order_nsu,status,reward_cents,paid_at,consumed_at").eq("affiliate_profile_id", (p as Profile).id).order("paid_at", { ascending: false }),
           supabase.from("affiliate_rewards").select("id,referrals_used,annual_price_cents,granted_at,access_expires_at").eq("affiliate_profile_id", (p as Profile).id).order("granted_at", { ascending: false }),
         ]);
         if (re) throw re;
@@ -51,7 +51,7 @@ function AfiliadosPage() {
   }, [shop?.id]);
 
   const confirmed = referrals.filter(r => r.status === "confirmed");
-  const totalCents = confirmed.reduce((sum, r) => sum + r.reward_cents, 0);
+  const availableReferrals = confirmed.filter(r => !r.consumed_at);\n  const totalCents = availableReferrals.reduce((sum, r) => sum + r.reward_cents, 0);
   const annualPrice = 29999;
   const referralsNeeded = Math.ceil(annualPrice / 10000);
   const pendingToReward = Math.max(0, annualPrice - totalCents);
@@ -113,7 +113,7 @@ function AfiliadosPage() {
       </section>
       <section className="rounded-xl border border-border bg-card p-5">
         <h2 className="font-semibold">Histórico de indicações</h2>
-        {referrals.length ? <div className="mt-3 divide-y divide-border">{referrals.map(r => <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"><div><strong>Indicação confirmada</strong><p className="text-xs text-muted-foreground">{new Date(r.paid_at).toLocaleDateString("pt-BR")} · Pedido {r.order_nsu.slice(-8)}</p></div><div className="text-right"><strong>{money(r.reward_cents)}</strong><p className="text-xs text-emerald-500">Pagamento confirmado</p></div></div>)}</div> : <p className="mt-3 text-sm text-muted-foreground">Suas indicações pagas aparecerão aqui.</p>}
+        {referrals.length ? <div className="mt-3 divide-y divide-border">{referrals.map(r => <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"><div><strong>Indicação confirmada</strong><p className="text-xs text-muted-foreground">{new Date(r.paid_at).toLocaleDateString("pt-BR")} · Pedido {r.order_nsu.slice(-8)}</p></div><div className="text-right"><strong>{money(r.reward_cents)}</strong><p className={`text-xs ${r.consumed_at ? "text-muted-foreground" : "text-emerald-500"}`}>{r.consumed_at ? "Benefício utilizado" : "Disponível"}</p></div></div>)}</div> : <p className="mt-3 text-sm text-muted-foreground">Suas indicações pagas aparecerão aqui.</p>}
       </section>
       <section className="rounded-xl border border-border bg-card p-5">
         <h2 className="font-semibold">Anos gratuitos concedidos</h2>
