@@ -23,6 +23,7 @@ function AfiliadosPage() {
   const [referrals, setReferrals] = useState<Referral[]>([]);
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [loading, setLoading] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [claiming, setClaiming] = useState(false);
   const shareUrl = useMemo(() => profile ? "https://agendocorte.com/comprar?indicacao=" + encodeURIComponent(profile.referral_code) : "", [profile]);
@@ -45,12 +46,13 @@ function AfiliadosPage() {
         ]);
         if (re) throw re;
         if (rwe) throw rwe;
-        if (active) { setReferrals((r ?? []) as Referral[]); setRewards((rw ?? []) as Reward[]); }
+        if (active) { setReferrals((r ?? []) as Referral[]); setRewards((rw ?? []) as Reward[]); setLastUpdated(new Date()); }
       } catch (e) { if (active) { const message = e instanceof Error ? e.message : "Não foi possível carregar o programa."; setLoadError(message); toast.error(message); } }
       finally { if (active) setLoading(false); }
     }
     void load();
-    return () => { active = false; };
+    const refresh = window.setInterval(() => { void load(); }, 30_000);
+    return () => { active = false; window.clearInterval(refresh); };
   }, [shop?.id]);
 
   const confirmed = referrals.filter(r => r.status === "confirmed");
@@ -84,11 +86,11 @@ function AfiliadosPage() {
   }
   function whatsapp() { window.open("https://wa.me/?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer"); }
 
-  return <AdminShell title="Programa de Afiliados" subtitle="Indique a Minha Barbearia e acumule benefícios para sua renovação anual.">
+  return <AdminShell title="Programa de Afiliados" subtitle="Indique novos assinantes do plano anual e acompanhe seus benefícios de renovação.">
     <div className="max-w-4xl space-y-6">
       <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
         <div className="flex items-center gap-3"><span className="rounded-lg bg-primary/10 p-3 text-primary"><Gift className="h-6 w-6"/></span><div><p className="text-xs uppercase tracking-widest text-primary">Benefício por indicação</p><h2 className="text-2xl font-semibold">R$ 100 por indicação confirmada</h2></div></div>
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">Cada pessoa indicada que concluir o pagamento de uma assinatura gera R$ 100 em benefício. Quando seu plano atual vencer, se o total acumulado cobrir o valor anual vigente, você recebe 1 ano grátis. O benefício cobre o plano anual; qualquer excedente é descartado e não vira saldo.</p>
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">Cada pessoa indicada que contratar e tiver o pagamento do plano anual confirmado gera R$ 100 em benefício. Assinaturas mensal e semestral não geram recompensa. Quando seu plano atual vencer, se o total acumulado cobrir o valor anual vigente, você recebe 1 ano grátis. O benefício cobre o plano anual; qualquer excedente é descartado e não vira saldo.</p>
       </section>
       <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
         <div className="flex items-center gap-2"><Link2 className="h-5 w-5 text-primary"/><h2 className="font-semibold">Seu link exclusivo</h2></div>
@@ -99,7 +101,7 @@ function AfiliadosPage() {
         </> : <div className="mt-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4"><p className="text-sm text-muted-foreground">{loadError || "Não foi possível carregar seu link de indicação."}</p><button type="button" onClick={() => window.location.reload()} className="mt-3 rounded-md border border-border px-4 py-2 text-sm font-medium">Tentar novamente</button></div>}
       </section>
       <section className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-border bg-card p-4"><Users className="h-5 w-5 text-primary"/><p className="mt-3 text-xs text-muted-foreground">Indicações confirmadas</p><strong className="text-2xl">{confirmed.length}</strong></div>
+        <div className="rounded-xl border border-border bg-card p-4"><Users className="h-5 w-5 text-primary"/><p className="mt-3 text-xs text-muted-foreground">Indicações anuais confirmadas</p><strong className="text-2xl">{confirmed.length}</strong></div>
         <div className="rounded-xl border border-border bg-card p-4"><Wallet className="h-5 w-5 text-primary"/><p className="mt-3 text-xs text-muted-foreground">Benefício acumulado</p><strong className="text-2xl">{money(totalCents)}</strong></div>
         <div className="rounded-xl border border-border bg-card p-4"><Gift className="h-5 w-5 text-primary"/><p className="mt-3 text-xs text-muted-foreground">Falta para 1 ano grátis*</p><strong className="text-2xl">{money(pendingToReward)}</strong></div>
       </section>
@@ -107,7 +109,7 @@ function AfiliadosPage() {
         <h2 className="font-semibold">Como funciona</h2>
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
           <li>Compartilhe seu link exclusivo com outros barbeiros.</li>
-          <li>Quando uma indicação pagar uma assinatura, você recebe R$ 100 de benefício.</li>
+          <li>Quando uma indicação pagar o plano anual, você recebe R$ 100 de benefício. Planos mensal e semestral não contam.</li>
           <li>O benefício não reduz nem altera sua assinatura atual.</li>
           <li>Somente quando seu plano vencer, se o acumulado cobrir o preço anual vigente, será concedido 1 ano grátis.</li>
           <li>O valor usado cobre o plano anual vigente. Excedentes são descartados, sem saldo ou saque.</li>
@@ -117,8 +119,8 @@ function AfiliadosPage() {
         <p className="mt-3 text-xs text-muted-foreground">*Referência de cálculo: preço anual atual de {money(annualPrice)} (aproximadamente {referralsNeeded} indicações). O valor é recalculado conforme o preço anual vigente na data da renovação.</p>
       </section>
       <section className="rounded-xl border border-border bg-card p-5">
-        <h2 className="font-semibold">Histórico de indicações</h2>
-        {referrals.length ? <div className="mt-3 divide-y divide-border">{referrals.map(r => <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"><div><strong>Indicação confirmada</strong><p className="text-xs text-muted-foreground">{new Date(r.paid_at).toLocaleDateString("pt-BR")} · Pedido {r.order_nsu.slice(-8)}</p></div><div className="text-right"><strong>{money(r.reward_cents)}</strong><p className={`text-xs ${r.consumed_at ? "text-muted-foreground" : "text-emerald-500"}`}>{r.consumed_at ? "Benefício utilizado" : "Disponível"}</p></div></div>)}</div> : <p className="mt-3 text-sm text-muted-foreground">Suas indicações pagas aparecerão aqui.</p>}
+        <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">Histórico de indicações</h2><span className="text-[11px] text-muted-foreground">{lastUpdated ? `Atualizado às ${lastUpdated.toLocaleTimeString("pt-BR", {hour:"2-digit",minute:"2-digit"})}` : ""}</span></div>
+        {referrals.length ? <div className="mt-3 divide-y divide-border">{referrals.map(r => <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"><div><strong>{r.status === "confirmed" ? "Plano anual confirmado" : r.status === "reversed" ? "Pagamento estornado" : "Indicação pendente"}</strong><p className="text-xs text-muted-foreground">{new Date(r.paid_at).toLocaleDateString("pt-BR")} · Pedido {r.order_nsu.slice(-8)}</p></div><div className="text-right"><strong>{money(r.reward_cents)}</strong><p className={`text-xs ${r.status !== "confirmed" ? "text-amber-500" : r.consumed_at ? "text-muted-foreground" : "text-emerald-500"}`}>{r.status !== "confirmed" ? "Não contabilizado" : r.consumed_at ? "Benefício utilizado" : "Disponível"}</p></div></div>)}</div> : <p className="mt-3 text-sm text-muted-foreground">Suas indicações anuais pagas aparecerão aqui.</p>}
       </section>
       <section className="rounded-xl border border-border bg-card p-5">
         <h2 className="font-semibold">Anos gratuitos concedidos</h2>
