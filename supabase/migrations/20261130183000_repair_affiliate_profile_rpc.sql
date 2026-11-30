@@ -48,7 +48,7 @@ begin
     return v_profile;
   end if;
 
-  v_code := upper(substr(encode(gen_random_bytes(8), 'hex'), 1, 10));
+  v_code := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10));
 
   insert into public.affiliate_profiles (barbershop_id, owner_id, referral_code)
   values (v_shop.id, v_user_id, v_code)
