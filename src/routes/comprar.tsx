@@ -117,7 +117,7 @@ function ComprarPage() {
         <header className="mt-7">
           <p className="text-xs font-semibold uppercase tracking-[.2em] text-primary">Minha Barbearia</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">Escolha sua assinatura</h1>
-          {affiliateCode && <p className="mt-2 text-sm text-primary">Indicação registrada · código {affiliateCode}</p>}
+          {affiliateCode && <div className="mt-3 rounded-lg border border-primary/25 bg-primary/5 p-3 text-sm"><p className="font-semibold text-primary">Código de indicação aplicado: {affiliateCode}</p><p className="mt-1 text-xs text-muted-foreground">{plan === "anual" ? "Este plano é elegível ao benefício do programa de afiliados após a confirmação do pagamento." : "A indicação fica associada ao checkout, mas somente o plano anual gera benefício para quem indicou. Escolha o plano anual para participar."}</p></div>}
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             Selecione o período. Pague com segurança pela InfinitePay e escolha Pix ou cartão no checkout.
           </p>
