@@ -39,25 +39,24 @@ export function AdminShell({ title, subtitle, actions, children }: { title: stri
   const { data: isSuperAdmin } = useIsSuperAdmin();
 
   const { data: pendingAgendamentos = 0 } = useQuery({
-    queryKey: ["pending-agendamentos", shop?.id], enabled: Boolean(shop?.id), refetchInterval: 30000,
+    queryKey: ["pending-agendamentos", shop?.id],
+    enabled: Boolean(shop?.id),
+    refetchInterval: 10000,
+    refetchOnWindowFocus: true,
+    staleTime: 0,
     queryFn: async () => {
-      // O alerta representa agendamentos que aguardam análise e confirmação do barbeiro.
-      // Considera de hoje até o último dia do próximo mês, independentemente da forma de pagamento.
+      // Pendências antigas também exigem análise; considera todos os registros até o fim do próximo mês.
       const hoje = new Date();
-      const inicio = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
       const fim = new Date(hoje.getFullYear(), hoje.getMonth() + 2, 0);
-      const iso = (date: Date) => {
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, "0");
-        const day = String(date.getDate()).padStart(2, "0");
-        return `${year}-${month}-${day}`;
-      };
+      const ano = fim.getFullYear();
+      const mes = String(fim.getMonth() + 1).padStart(2, "0");
+      const dia = String(fim.getDate()).padStart(2, "0");
+      const dataLimite = ano + "-" + mes + "-" + dia;
       const { count, error } = await supabase.from("appointments")
         .select("id", { count: "exact", head: true })
         .eq("barbershop_id", shop!.id)
         .eq("status", "pendente")
-        .gte("data", iso(inicio))
-        .lte("data", iso(fim));
+        .lte("data", dataLimite);
       if (error) throw error;
       return count ?? 0;
     },
@@ -68,11 +67,11 @@ export function AdminShell({ title, subtitle, actions, children }: { title: stri
     // Realtime events mark cached data as stale without triggering a
     // burst of refetches across every active screen.
     const invalidate = () => {
-      void queryClient.invalidateQueries({ refetchType: "none" });
+      void queryClient.invalidateQueries({ queryKey: ["pending-agendamentos", shop.id] });
     };
     const channel = supabase
-      .channel(`admin-live-sync-${shop.id}`)
-      .on("postgres_changes", { event: "*", schema: "public" }, invalidate)
+      .channel("admin-pending-sync-" + shop.id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "appointments", filter: "barbershop_id=eq." + shop.id }, invalidate)
       .subscribe();
     return () => {
       void supabase.removeChannel(channel);
