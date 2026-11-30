@@ -7,6 +7,7 @@ import { AccessGate } from "@/components/admin/AccessGate";
 import { LicenseBannerWithAds } from "@/components/admin/LicenseBannerWithAds";
 import { useShop } from "@/lib/shop";
 import { useIsSuperAdmin } from "@/lib/license";
+import { isoDate } from "@/lib/barber";
 
 export const MENU = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard },
