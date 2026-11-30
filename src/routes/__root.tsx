@@ -194,6 +194,50 @@ function BrlInputController() {
   return null;
 }
 
+const AFFILIATE_STORAGE_KEY = "minha-barbearia:affiliate-attribution";
+const AFFILIATE_ATTRIBUTION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+type AffiliateAttribution = { code: string; capturedAt: number; expiresAt: number };
+
+function readAffiliateAttribution(): AffiliateAttribution | null {
+  try {
+    const raw = window.localStorage.getItem(AFFILIATE_STORAGE_KEY);
+    if (!raw) return null;
+    const value = JSON.parse(raw) as Partial<AffiliateAttribution>;
+    if (typeof value.code !== "string" || !/^[A-Z0-9]{6,32}$/.test(value.code) ||
+        typeof value.expiresAt !== "number" || value.expiresAt <= Date.now()) {
+      window.localStorage.removeItem(AFFILIATE_STORAGE_KEY);
+      return null;
+    }
+    return value as AffiliateAttribution;
+  } catch {
+    return null;
+  }
+}
+
+function AffiliateAttributionController() {
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const requested = url.searchParams.get("indicacao")?.trim().toUpperCase();
+    if (requested && /^[A-Z0-9]{6,32}$/.test(requested)) {
+      // First-touch attribution: a later referral link does not overwrite a
+      // still-valid referral already captured in this browser.
+      if (!readAffiliateAttribution()) {
+        const now = Date.now();
+        const attribution: AffiliateAttribution = {
+          code: requested,
+          capturedAt: now,
+          expiresAt: now + AFFILIATE_ATTRIBUTION_TTL_MS,
+        };
+        try { window.localStorage.setItem(AFFILIATE_STORAGE_KEY, JSON.stringify(attribution)); } catch {}
+      }
+      url.searchParams.delete("indicacao");
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+  }, []);
+  return null;
+}
+
 function CleanTrackingParams() {
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -214,5 +258,5 @@ function CleanTrackingParams() {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  return <QueryClientProvider client={queryClient}><CleanTrackingParams /><PublicAccentController /><BrlInputController /><PublicSetupGate><Outlet /></PublicSetupGate><Toaster /></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><AffiliateAttributionController /><CleanTrackingParams /><PublicAccentController /><BrlInputController /><PublicSetupGate><Outlet /></PublicSetupGate><Toaster /></QueryClientProvider>;
 }
