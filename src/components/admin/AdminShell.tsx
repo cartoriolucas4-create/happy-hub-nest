@@ -51,8 +51,16 @@ export function AdminShell({ title, subtitle, actions, children }: { title: stri
       // As datas são montadas no fuso local do navegador e serializadas como
       // YYYY-MM-DD, sem conversão UTC que possa deslocar o dia.
       const now = new Date();
-      const firstDayNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-      const lastDayNextMonth = new Date(now.getFullYear(), now.getMonth() + 2, 0);
+      const firstDayNextMonth = new Date(
+        now.getFullYear(),
+        now.getMonth() + 1,
+        1,
+      );
+      const lastDayNextMonth = new Date(
+        now.getFullYear(),
+        now.getMonth() + 2,
+        0,
+      );
       const toLocalDate = (date: Date) =>
         date.getFullYear() + "-" +
         String(date.getMonth() + 1).padStart(2, "0") + "-" +
