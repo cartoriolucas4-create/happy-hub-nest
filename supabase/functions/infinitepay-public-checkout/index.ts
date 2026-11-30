@@ -42,7 +42,7 @@ Deno.serve(async (request: Request) => {
     }
 
     const body = await request.json();
-    const plan = typeof body?.plan === "string" ? body.plan : "";
+    const plan = typeof body?.plan === "string" ? body.plan : "";\n    const affiliateCode = typeof body?.affiliate_code === "string" ? body.affiliate_code.trim().toUpperCase().slice(0, 32) : null;
 
     if (!Object.prototype.hasOwnProperty.call(plans, plan)) {
       return jsonResponse({ error: "invalid_plan" }, 400);
