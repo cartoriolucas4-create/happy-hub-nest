@@ -60,8 +60,27 @@ function ComprarPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const requested = params.get("plano");
-    const referral = params.get("indicacao");
-    if (referral && /^[A-Z0-9]{6,32}$/i.test(referral)) setAffiliateCode(referral.toUpperCase());
+    const referral = params.get("indicacao")?.trim().toUpperCase();
+    let storedReferral = "";
+    try {
+      const raw = window.localStorage.getItem("minha-barbearia:affiliate-attribution");
+      if (raw) {
+        const attribution = JSON.parse(raw) as { code?: unknown; expiresAt?: unknown };
+        if (typeof attribution.code === "string" &&
+            /^[A-Z0-9]{6,32}$/.test(attribution.code) &&
+            typeof attribution.expiresAt === "number" &&
+            attribution.expiresAt > Date.now()) {
+          storedReferral = attribution.code;
+        } else {
+          window.localStorage.removeItem("minha-barbearia:affiliate-attribution");
+        }
+      }
+    } catch {
+      // Storage can be disabled by browser privacy settings; the URL fallback
+      // still supports a direct referral link.
+    }
+    const validUrlReferral = referral && /^[A-Z0-9]{6,32}$/.test(referral) ? referral : "";
+    setAffiliateCode(storedReferral || validUrlReferral);
     if (requested && Object.prototype.hasOwnProperty.call(PLANS, requested)) {
       setPlan(requested as Plan);
     }
