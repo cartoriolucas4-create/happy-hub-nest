@@ -22,7 +22,8 @@ function AfiliadosPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [referrals, setReferrals] = useState<Referral[]>([]);
   const [rewards, setRewards] = useState<Reward[]>([]);
-  const [loading, setLoading] = useState(true);\n  const [claiming, setClaiming] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [claiming, setClaiming] = useState(false);
   const shareUrl = useMemo(() => profile ? "https://agendocorte.com/comprar?indicacao=" + encodeURIComponent(profile.referral_code) : "", [profile]);
 
   useEffect(() => {
@@ -56,7 +57,24 @@ function AfiliadosPage() {
   const pendingToReward = Math.max(0, annualPrice - totalCents);
   const message = `Olá! Conheça a Minha Barbearia, uma plataforma completa para organizar agendamentos, clientes, barbeiros, serviços, comissões e vendas, além de ter seu próprio site profissional. Conheça por aqui: ${shareUrl}`;
 
-  async function claimReward() {\n    if (claiming) return;\n    setClaiming(true);\n    try {\n      const { data, error } = await supabase.rpc("claim_affiliate_annual_reward");\n      if (error) throw error;\n      if (data?.ok) {\n        toast.success("Parabéns! Seu acesso anual foi renovado gratuitamente.");\n        window.location.reload();\n      } else {\n        const messages: Record<string,string> = { plan_not_expired: "O benefício poderá ser resgatado quando sua assinatura vencer.", insufficient_referrals: "Você ainda não acumulou o valor necessário para a renovação anual.", affiliate_not_found: "Não encontramos seu cadastro de afiliado.", license_not_found: "Não encontramos sua licença." };\n        toast.info(messages[String(data?.reason)] || "Não foi possível resgatar o benefício agora.");\n      }\n    } catch (e) { toast.error(e instanceof Error ? e.message : "Falha ao resgatar benefício."); }\n    finally { setClaiming(false); }\n  }\n\n  async function copy() {
+  async function claimReward() {
+    if (claiming) return;
+    setClaiming(true);
+    try {
+      const { data, error } = await supabase.rpc("claim_affiliate_annual_reward");
+      if (error) throw error;
+      if (data?.ok) {
+        toast.success("Parabéns! Seu acesso anual foi renovado gratuitamente.");
+        window.location.reload();
+      } else {
+        const messages: Record<string,string> = { plan_not_expired: "O benefício poderá ser resgatado quando sua assinatura vencer.", insufficient_referrals: "Você ainda não acumulou o valor necessário para a renovação anual.", affiliate_not_found: "Não encontramos seu cadastro de afiliado.", license_not_found: "Não encontramos sua licença." };
+        toast.info(messages[String(data?.reason)] || "Não foi possível resgatar o benefício agora.");
+      }
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Falha ao resgatar benefício."); }
+    finally { setClaiming(false); }
+  }
+
+  async function copy() {
     try { await navigator.clipboard.writeText(shareUrl); toast.success("Link de indicação copiado!"); }
     catch { toast.error("Não foi possível copiar automaticamente."); }
   }
@@ -89,7 +107,9 @@ function AfiliadosPage() {
           <li>Somente quando seu plano vencer, se o acumulado cobrir o preço anual vigente, será concedido 1 ano grátis.</li>
           <li>O valor usado cobre o plano anual vigente. Excedentes são descartados, sem saldo ou saque.</li>
         </ol>
-        <button type="button" disabled={claiming || totalCents < annualPrice} onClick={() => void claimReward()} className="mt-4 rounded-md bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{claiming ? "PROCESSANDO..." : "RESGATAR 1 ANO GRÁTIS"}</button>\n        <p className="mt-3 text-xs text-muted-foreground">O resgate só fica disponível após o vencimento da assinatura e quando o benefício acumulado cobrir o valor anual vigente.</p>\n        <p className="mt-3 text-xs text-muted-foreground">*Referência de cálculo: preço anual atual de {money(annualPrice)} (aproximadamente {referralsNeeded} indicações). O valor é recalculado conforme o preço anual vigente na data da renovação.</p>
+        <button type="button" disabled={claiming || totalCents < annualPrice} onClick={() => void claimReward()} className="mt-4 rounded-md bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{claiming ? "PROCESSANDO..." : "RESGATAR 1 ANO GRÁTIS"}</button>
+        <p className="mt-3 text-xs text-muted-foreground">O resgate só fica disponível após o vencimento da assinatura e quando o benefício acumulado cobrir o valor anual vigente.</p>
+        <p className="mt-3 text-xs text-muted-foreground">*Referência de cálculo: preço anual atual de {money(annualPrice)} (aproximadamente {referralsNeeded} indicações). O valor é recalculado conforme o preço anual vigente na data da renovação.</p>
       </section>
       <section className="rounded-xl border border-border bg-card p-5">
         <h2 className="font-semibold">Histórico de indicações</h2>
