@@ -56,7 +56,7 @@ Deno.serve(async (request: Request) => {
     const { error: insertError } = await admin.from("public_subscription_checkouts").insert({
       order_nsu: orderNsu,
       plan,
-      amount_cents: selected.amount,
+      amount_cents: selected.amount,\n      affiliate_code: plan === "anual" ? affiliateCode : null,
     });
 
     if (insertError) throw insertError;
