@@ -11,6 +11,7 @@ import {
   X,
   ShieldAlert,
   MessageCircle,
+  Megaphone,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsSuperAdmin } from "@/lib/license";
@@ -21,6 +22,7 @@ const MENU = [
   { to: "/super-admin/acessos", label: "Acessos expirando", icon: KeyRound },
   { to: "/super-admin/historico", label: "Histórico", icon: History },
   { to: "/super-admin/whatsapp", label: "WhatsApp da equipe", icon: MessageCircle },
+  { to: "/super-admin/banners", label: "Publicidade e banners", icon: Megaphone },
 ] as const;
 
 export function SuperShell({
