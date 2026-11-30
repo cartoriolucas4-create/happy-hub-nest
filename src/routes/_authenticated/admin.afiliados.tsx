@@ -29,14 +29,50 @@ function AfiliadosPage() {
   useEffect(() => {
     let active = true;
     let firstLoad = true;
+    let refresh: number | undefined;
+    let redirecting = false;
+
+    function requireLogin() {
+      if (refresh !== undefined) {
+        window.clearInterval(refresh);
+        refresh = undefined;
+      }
+      if (!active) return;
+      setProfile(null);
+      setReferrals([]);
+      setRewards([]);
+      setLoading(false);
+      setLoadError("Sua sessão expirou. Entre novamente para acessar o programa.");
+      if (!redirecting) {
+        redirecting = true;
+        window.location.replace("/login");
+      }
+    }
+
     async function load() {
       if (firstLoad) setLoading(true);
-      setLoadError(null);
       try {
+        // Never call the protected RPC with the anonymous role. A tab left open
+        // after sign-out/session expiry must stop polling instead of generating
+        // repeated PostgREST 401/42501 errors.
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError || !session) {
+          requireLogin();
+          return false;
+        }
+
+        setLoadError(null);
         const { data: p, error: pe } = await supabase.rpc("my_affiliate_profile");
-        if (pe) throw pe;
+        if (pe) {
+          const status = Number((pe as { status?: number }).status ?? 0);
+          if (pe.code === "42501" || pe.code === "28000" || status === 401) {
+            requireLogin();
+            return false;
+          }
+          throw pe;
+        }
         if (!p || !(p as Profile).id || !(p as Profile).referral_code) throw new Error("Não foi possível gerar seu link de indicação. Tente novamente.");
-        if (!active) return;
+        if (!active) return false;
         setProfile(p as Profile);
         const [{ data: r, error: re }, { data: rw, error: rwe }] = await Promise.all([
           supabase.from("affiliate_referrals").select("id,order_nsu,status,reward_cents,paid_at,consumed_at").eq("affiliate_profile_id", (p as Profile).id).order("paid_at", { ascending: false }),
@@ -45,12 +81,33 @@ function AfiliadosPage() {
         if (re) throw re;
         if (rwe) throw rwe;
         if (active) { setReferrals((r ?? []) as Referral[]); setRewards((rw ?? []) as Reward[]); setLastUpdated(new Date()); }
-      } catch (e) { if (active) { const message = e instanceof Error ? e.message : "Não foi possível carregar o programa."; setLoadError(message); toast.error(message); } }
-      finally { if (active) setLoading(false); firstLoad = false; }
+        return true;
+      } catch (e) {
+        if (active) {
+          const message = e instanceof Error ? e.message : "Não foi possível carregar o programa.";
+          setLoadError(message);
+          if (firstLoad) toast.error(message);
+        }
+        return true;
+      } finally {
+        if (active) setLoading(false);
+        firstLoad = false;
+      }
     }
-    void load();
-    const refresh = window.setInterval(() => { void load(); }, 30_000);
-    return () => { active = false; window.clearInterval(refresh); };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") requireLogin();
+    });
+
+    void load().then((shouldContinue) => {
+      if (shouldContinue && active) refresh = window.setInterval(() => { void load(); }, 30_000);
+    });
+
+    return () => {
+      active = false;
+      if (refresh !== undefined) window.clearInterval(refresh);
+      subscription.unsubscribe();
+    };
   }, []);
 
   const confirmed = referrals.filter(r => r.status === "confirmed");
