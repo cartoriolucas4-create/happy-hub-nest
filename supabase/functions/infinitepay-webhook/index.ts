@@ -21,8 +21,6 @@ Deno.serve(async (req: Request) => {
     const payload = await req.json();
     const event = String(payload.event ?? payload.status ?? "").toLowerCase();
     const order = String(payload.order_nsu ?? "").trim();
-    const transaction = String(payload.transaction_nsu ?? "").trim();
-    const slug = String(payload.invoice_slug ?? payload.slug ?? "").trim();
     const isRefund = event === "refunded";
     const isPaid = event === "" || ["paid", "settled"].includes(event);
 
@@ -30,12 +28,7 @@ Deno.serve(async (req: Request) => {
       console.log("InfinitePay non-payment webhook acknowledged", { event, order_nsu: order || null });
       return json({ ok: true, ignored: true, event });
     }
-    if (!order || !transaction || !slug) {
-      console.warn("InfinitePay webhook missing identifiers", {
-        event: event || null, has_order: !!order, has_transaction: !!transaction, has_slug: !!slug,
-      });
-      return json({ error: "invalid_payment_notice" }, 400);
-    }
+    if (!order) return json({ error: "invalid_payment_notice", missing: "order_nsu" }, 400);
 
     const url = Deno.env.get("SUPABASE_URL");
     const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -45,13 +38,15 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(url, key);
 
     const { data: publicOrder, error: publicLookupError } = await admin
-      .from("public_subscription_checkouts").select("order_nsu,amount_cents,status,plan")
+      .from("public_subscription_checkouts")
+      .select("order_nsu,amount_cents,status,plan,transaction_nsu,invoice_slug")
       .eq("order_nsu", order).maybeSingle();
     if (publicLookupError) throw publicLookupError;
 
     const { data: pending, error: lookupError } = publicOrder
       ? { data: null, error: null }
-      : await admin.from("subscription_orders").select("order_nsu,amount_cents,status,plan")
+      : await admin.from("subscription_orders")
+          .select("order_nsu,amount_cents,status,plan,transaction_nsu,invoice_slug")
           .eq("order_nsu", order).maybeSingle();
     if (lookupError) throw lookupError;
 
@@ -61,8 +56,18 @@ Deno.serve(async (req: Request) => {
       return json({ error: "order_not_found" }, 404);
     }
 
-    // A refund is accepted only after the provider's status endpoint confirms
-    // the original order and amount and reports that it is no longer paid.
+    // Refund webhooks may omit provider identifiers. Recover them from the
+    // original checkout record instead of rejecting a legitimate refund notice.
+    const transaction = String(payload.transaction_nsu ?? target.transaction_nsu ?? "").trim();
+    const slug = String(payload.invoice_slug ?? payload.slug ?? target.invoice_slug ?? "").trim();
+    if (!transaction || !slug) {
+      console.warn("InfinitePay webhook missing provider identifiers", {
+        event: event || null, order_nsu: order,
+        has_transaction: !!transaction, has_slug: !!slug,
+      });
+      return json({ error: "invalid_payment_notice", missing: "transaction_nsu_or_invoice_slug" }, 400);
+    }
+
     if (isRefund && !["paid", "held", "claimed", "refunded"].includes(target.status)) {
       return json({ error: "invalid_refund_order_state" }, 409);
     }
