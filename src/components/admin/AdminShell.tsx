@@ -59,6 +59,7 @@ export function AdminShell({ title, subtitle, actions, children }: { title: stri
         .select("id", { count: "exact", head: true })
         .eq("barbershop_id", shop!.id)
         .is("payment_received_at", null)
+        .eq("status", "pendente")
         .gte("data", iso(inicio))
         .lte("data", iso(fim))
         .neq("status", "cancelado")
