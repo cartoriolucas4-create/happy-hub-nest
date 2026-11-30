@@ -39,25 +39,36 @@ export function AdminShell({ title, subtitle, actions, children }: { title: stri
   const { data: shop } = useShop();
   const { data: isSuperAdmin } = useIsSuperAdmin();
 
-  const { data: pendingAgendamentos = 0 } = useQuery({
+  const {
+    data: pendingAgendamentos = 0,
+    isError: pendingAgendamentosError,
+  } = useQuery({
     queryKey: ["pending-agendamentos", shop?.id],
     enabled: Boolean(shop?.id),
     refetchInterval: 10000,
     refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
     staleTime: 0,
     queryFn: async () => {
-      // Pendências antigas também exigem análise; considera todos os registros até o fim do próximo mês.
-      const hoje = new Date();
-      const fim = new Date(hoje.getFullYear(), hoje.getMonth() + 2, 0);
-      const ano = fim.getFullYear();
-      const mes = String(fim.getMonth() + 1).padStart(2, "0");
-      const dia = String(fim.getDate()).padStart(2, "0");
-      const dataLimite = ano + "-" + mes + "-" + dia;
+      // A bolinha representa somente pendências do próximo mês-calendário.
+      // As datas são montadas no fuso local do navegador e serializadas como
+      // YYYY-MM-DD, sem conversão UTC que possa deslocar o dia.
+      const now = new Date();
+      const firstDayNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+      const lastDayNextMonth = new Date(now.getFullYear(), now.getMonth() + 2, 0);
+      const toLocalDate = (date: Date) =>
+        date.getFullYear() + "-" +
+        String(date.getMonth() + 1).padStart(2, "0") + "-" +
+        String(date.getDate()).padStart(2, "0");
+      const dataInicio = toLocalDate(firstDayNextMonth);
+      const dataFim = toLocalDate(lastDayNextMonth);
+
       const { count, error } = await supabase.from("appointments")
         .select("id", { count: "exact", head: true })
         .eq("barbershop_id", shop!.id)
         .eq("status", "pendente")
-        .lte("data", dataLimite);
+        .gte("data", dataInicio)
+        .lte("data", dataFim);
       if (error) throw error;
       return count ?? 0;
     },
@@ -91,8 +102,8 @@ export function AdminShell({ title, subtitle, actions, children }: { title: stri
       {isSuperAdmin && <Link to="/super-admin" onClick={() => setOpen(false)} className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors ${isActive(pathname, "/super-admin") ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}><Shield className="h-4 w-4" aria-hidden="true" />Admin Geral</Link>}
       {SIDEBAR_GROUPS.map((group) => { const active = group.items.some((item) => isActive(pathname, item.to)); const expanded = groups[group.key]; return (
         <div key={group.key}>
-          <button type="button" aria-expanded={expanded} onClick={() => toggleGroup(group.key)} className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors ${active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}><group.icon className="h-4 w-4" aria-hidden="true" /><span className="flex-1 text-left">{group.label}</span>{group.key === "agenda" && pendingAgendamentos > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" aria-label="Há agendamentos pendentes" title="Há agendamentos pendentes" />}<ChevronDown className={`h-4 w-4 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`} aria-hidden="true" /></button>
-          <div className={`grid transition-all duration-200 ease-out ${expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}><div className="min-h-0 overflow-hidden"><div className="ml-7 mt-1 flex flex-col gap-0.5 border-l border-border pl-2">{group.items.map((item) => { const itemActive = isActive(pathname, item.to); const showPending = item.to === "/admin/agendamentos" && pendingAgendamentos > 0; return <Link key={item.to} to={item.to} onClick={() => setOpen(false)} className={`flex items-center gap-2 rounded-md px-2.5 py-2 text-[13px] transition-colors ${itemActive ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}><item.icon className="h-3.5 w-3.5" aria-hidden="true" /><span className="flex-1">{item.label}</span>{showPending && <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" aria-label="Há agendamentos pendentes" title="Há agendamentos pendentes" />}</Link>; })}</div></div></div>
+          <button type="button" aria-expanded={expanded} onClick={() => toggleGroup(group.key)} className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors ${active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}><group.icon className="h-4 w-4" aria-hidden="true" /><span className="flex-1 text-left">{group.label}</span>{group.key === "agenda" && !pendingAgendamentosError && pendingAgendamentos > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" aria-label="Há agendamentos pendentes" title="Há agendamentos pendentes" />}<ChevronDown className={`h-4 w-4 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`} aria-hidden="true" /></button>
+          <div className={`grid transition-all duration-200 ease-out ${expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}><div className="min-h-0 overflow-hidden"><div className="ml-7 mt-1 flex flex-col gap-0.5 border-l border-border pl-2">{group.items.map((item) => { const itemActive = isActive(pathname, item.to); const showPending = item.to === "/admin/agendamentos" && !pendingAgendamentosError && pendingAgendamentos > 0; return <Link key={item.to} to={item.to} onClick={() => setOpen(false)} className={`flex items-center gap-2 rounded-md px-2.5 py-2 text-[13px] transition-colors ${itemActive ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}><item.icon className="h-3.5 w-3.5" aria-hidden="true" /><span className="flex-1">{item.label}</span>{showPending && <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" aria-label="Há agendamentos pendentes" title="Há agendamentos pendentes" />}</Link>; })}</div></div></div>
         </div>
       ); })}
       <button onClick={sair} className="mt-2 flex items-center gap-3 rounded-md px-3 py-2.5 text-sm text-muted-foreground hover:bg-secondary hover:text-destructive"><LogOut className="h-4 w-4" aria-hidden="true" />Sair</button>
