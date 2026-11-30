@@ -16,8 +16,9 @@ export function LicenseBannerWithAds() {
       if (error) throw error;
       return (data ?? []) as AdBanner[];
     },
-    staleTime: 60_000,
-    refetchInterval: 60_000,
+    staleTime: 0,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
   });
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 30_000); return () => window.clearInterval(id); }, []);
