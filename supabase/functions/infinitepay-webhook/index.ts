@@ -23,9 +23,11 @@ Deno.serve(async (req: Request) => {
     const order = String(payload.order_nsu ?? "").trim();
     const transaction = String(payload.transaction_nsu ?? "").trim();
     const slug = String(payload.invoice_slug ?? payload.slug ?? "").trim();
+    const isRefund = event === "refunded";
+    const isPaid = event === "" || ["paid", "settled"].includes(event);
 
-    if (event && !["paid", "settled"].includes(event)) {
-      console.log("InfinitePay non-paid webhook acknowledged", { event, order_nsu: order || null });
+    if (!isRefund && !isPaid) {
+      console.log("InfinitePay non-payment webhook acknowledged", { event, order_nsu: order || null });
       return json({ ok: true, ignored: true, event });
     }
     if (!order || !transaction || !slug) {
@@ -58,7 +60,14 @@ Deno.serve(async (req: Request) => {
       console.warn("InfinitePay webhook order not found", { order_nsu: order });
       return json({ error: "order_not_found" }, 404);
     }
-    if (["paid", "held", "claimed"].includes(target.status)) {
+
+    // A refund is accepted only after the provider's status endpoint confirms
+    // the original order and amount and reports that it is no longer paid.
+    if (isRefund && !["paid", "held", "claimed", "refunded"].includes(target.status)) {
+      return json({ error: "invalid_refund_order_state" }, 409);
+    }
+
+    if (isPaid && ["paid", "held", "claimed"].includes(target.status)) {
       if (target.status === "paid" && target.plan === "anual" && !publicOrder) {
         const { error: referralError } = await admin.rpc("register_paid_affiliate_referral", {
           p_order_nsu: order, p_order_kind: "subscription",
@@ -67,7 +76,7 @@ Deno.serve(async (req: Request) => {
       }
       return json({ ok: true, duplicate: true, status: target.status });
     }
-    if (target.status !== "pending") return json({ error: "invalid_order_state" }, 400);
+    if (isPaid && target.status !== "pending") return json({ error: "invalid_order_state" }, 409);
 
     const checkResponse = await fetch("https://api.checkout.infinitepay.io/payment_check", {
       method: "POST",
@@ -80,18 +89,47 @@ Deno.serve(async (req: Request) => {
     catch { throw new Error("payment_check returned non-JSON response (HTTP " + checkResponse.status + ")"); }
 
     console.log("InfinitePay payment verification", {
-      order_nsu: order, http_status: checkResponse.status, success: check.success,
+      event, order_nsu: order, http_status: checkResponse.status, success: check.success,
       paid: check.paid, amount: check.amount, paid_amount: check.paid_amount,
       capture_method: check.capture_method,
     });
 
-    if (!checkResponse.ok || check.success !== true || check.paid !== true ||
-        Number(check.amount) !== Number(target.amount_cents)) {
-      return json({ error: "payment_not_verified" }, 400);
+    if (!checkResponse.ok || check.success !== true ||
+        Number(check.amount) !== Number(target.amount_cents) ||
+        (isPaid && check.paid !== true) ||
+        (isRefund && check.paid !== false)) {
+      return json({ error: isRefund ? "refund_not_verified" : "payment_not_verified" }, 400);
+    }
+
+    const now = new Date().toISOString();
+    if (isRefund) {
+      const table = publicOrder ? "public_subscription_checkouts" : "subscription_orders";
+      const { error: orderUpdateError } = await admin.from(table)
+        .update({ status: "refunded", provider_payload: payload, updated_at: now })
+        .eq("order_nsu", order)
+        .in("status", ["paid", "held", "claimed"]);
+      if (orderUpdateError) throw orderUpdateError;
+
+      const { data: reversed, error: referralUpdateError } = await admin
+        .from("affiliate_referrals")
+        .update({ status: "reversed" })
+        .eq("order_nsu", order)
+        .eq("status", "confirmed")
+        .select("id,consumed_at");
+      if (referralUpdateError) throw referralUpdateError;
+
+      const used = (reversed ?? []).filter((r: { consumed_at: string | null }) => r.consumed_at).length;
+      console.warn("InfinitePay refund processed", {
+        order_nsu: order, affiliate_referrals_reversed: reversed?.length ?? 0,
+        already_consumed_referrals: used,
+      });
+      return json({
+        ok: true, status: "refunded", affiliate_referrals_reversed: reversed?.length ?? 0,
+        requires_manual_review: used > 0,
+      });
     }
 
     if (publicOrder) {
-      const now = new Date().toISOString();
       const { error: updateError } = await admin.from("public_subscription_checkouts")
         .update({ status: "paid", invoice_slug: slug, transaction_nsu: transaction,
           receipt_url: payload.receipt_url ?? null, provider_payload: payload, paid_at: now, updated_at: now })
@@ -115,8 +153,12 @@ Deno.serve(async (req: Request) => {
       return json(result, 409);
     }
     if (result.status === "paid" && target.plan === "anual") {
-      const { error: referralError } = await admin.rpc("register_paid_affiliate_referral", { p_order_nsu: order, p_order_kind: "subscription" });
-      if (referralError) console.error("Affiliate referral registration failed", { order_nsu: order, message: referralError.message });
+      const { error: referralError } = await admin.rpc("register_paid_affiliate_referral", {
+        p_order_nsu: order, p_order_kind: "subscription",
+      });
+      if (referralError) console.error("Affiliate referral registration failed", {
+        order_nsu: order, message: referralError.message,
+      });
     }
     return json({ ok: true, status: result.status ?? "paid", duplicate: result.duplicate ?? false });
   } catch (error) {
