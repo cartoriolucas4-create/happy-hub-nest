@@ -25,7 +25,7 @@ export function LicenseBannerWithAds() {
   if (isLoading || banners.length === 0) return <LicenseBanner />;
   const phase = now % CYCLE_MS;
   if (phase < TIMER_MS) return <LicenseBanner />;
-  const index = Math.floor((phase - TIMER_MS) / (CYCLE_MS - TIMER_MS)) % banners.length;
+  const index = Math.floor((phase - TIMER_MS) / (20 * 60 * 1000)) % banners.length;
   const banner = banners[index];
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(banner.storage_path);
   const href = "https://wa.me/" + banner.whatsapp_phone.replace(/\D/g, "") + "?text=" + encodeURIComponent(banner.whatsapp_message);
