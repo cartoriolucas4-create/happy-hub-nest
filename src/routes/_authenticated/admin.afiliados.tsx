@@ -31,8 +31,8 @@ function AfiliadosPage() {
   useEffect(() => {
     let active = true;
     async function load() {
-      if (!shop?.id) return;
-      setLoading(true);
+      if (!shop?.id) { setLoading(false); return; }
+      if (!profile) setLoading(true);
       setLoadError(null);
       try {
         const { data: p, error: pe } = await supabase.rpc("my_affiliate_profile");
@@ -94,11 +94,11 @@ function AfiliadosPage() {
       </section>
       <section className="rounded-xl border border-border bg-card p-5 sm:p-6">
         <div className="flex items-center gap-2"><Link2 className="h-5 w-5 text-primary"/><h2 className="font-semibold">Seu link exclusivo</h2></div>
-        {loading ? <p className="mt-3 text-sm text-muted-foreground">Gerando seu link exclusivo...</p> : profile ? <>
+        {loading ? <p className="mt-3 text-sm text-muted-foreground">Gerando seu link exclusivo...</p> : profile?.active ? <>
           <p className="mt-2 text-sm text-muted-foreground">Envie este endereço para outro barbeiro. Quando ele contratar o plano anual e o pagamento for confirmado, sua indicação será contabilizada.</p>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row"><input aria-label="Seu link exclusivo de indicação" readOnly value={shareUrl} className="min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-3 text-sm"/><button type="button" onClick={() => void copy()} className="inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground"><Copy className="h-4 w-4"/>Copiar link</button><button type="button" onClick={whatsapp} className="inline-flex items-center justify-center gap-2 rounded-md border border-border px-4 py-3 text-sm"><MessageCircle className="h-4 w-4"/>WhatsApp</button></div>
           <p className="mt-2 text-xs text-muted-foreground">Código de indicação: <strong className="text-foreground">{profile.referral_code}</strong> · Link individual da sua barbearia.</p>
-        </> : <div className="mt-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4"><p className="text-sm text-muted-foreground">{loadError || "Não foi possível carregar seu link de indicação."}</p><button type="button" onClick={() => window.location.reload()} className="mt-3 rounded-md border border-border px-4 py-2 text-sm font-medium">Tentar novamente</button></div>}
+        </> : profile && !profile.active ? <div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-4"><p className="text-sm text-muted-foreground">Seu cadastro de afiliado está temporariamente inativo. O link não pode gerar novas indicações. Entre em contato com o suporte para verificar o acesso.</p></div> : <div className="mt-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4"><p className="text-sm text-muted-foreground">{loadError || "Não foi possível carregar seu link de indicação."}</p><button type="button" onClick={() => window.location.reload()} className="mt-3 rounded-md border border-border px-4 py-2 text-sm font-medium">Tentar novamente</button></div>}
       </section>
       <section className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-border bg-card p-4"><Users className="h-5 w-5 text-primary"/><p className="mt-3 text-xs text-muted-foreground">Indicações anuais confirmadas</p><strong className="text-2xl">{confirmed.length}</strong></div>
