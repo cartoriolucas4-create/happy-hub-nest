@@ -54,10 +54,14 @@ type Plan = keyof typeof PLANS;
 function ComprarPage() {
   const [plan, setPlan] = useState<Plan>("anual");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");\n  const [affiliateCode, setAffiliateCode] = useState("");
+  const [error, setError] = useState("");
+  const [affiliateCode, setAffiliateCode] = useState("");
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);\n    const requested = params.get("plano");\n    const referral = params.get("indicacao");\n    if (referral && /^[A-Z0-9]{6,32}$/i.test(referral)) setAffiliateCode(referral.toUpperCase());
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get("plano");
+    const referral = params.get("indicacao");
+    if (referral && /^[A-Z0-9]{6,32}$/i.test(referral)) setAffiliateCode(referral.toUpperCase());
     if (requested && Object.prototype.hasOwnProperty.call(PLANS, requested)) {
       setPlan(requested as Plan);
     }
@@ -112,7 +116,8 @@ function ComprarPage() {
 
         <header className="mt-7">
           <p className="text-xs font-semibold uppercase tracking-[.2em] text-primary">Minha Barbearia</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">Escolha sua assinatura</h1>\n          {affiliateCode && <p className="mt-2 text-sm text-primary">Indicação registrada · código {affiliateCode}</p>}
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight">Escolha sua assinatura</h1>
+          {affiliateCode && <p className="mt-2 text-sm text-primary">Indicação registrada · código {affiliateCode}</p>}
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             Selecione o período. Pague com segurança pela InfinitePay e escolha Pix ou cartão no checkout.
           </p>
