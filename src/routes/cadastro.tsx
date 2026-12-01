@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { isEmail, isPhone, slugify } from "@/lib/barber";
 import { canonicalSiteUrl, isReservedPublicSlug } from "@/lib/public-links";
 import { signupErrorMessage } from "@/lib/signup-errors";
+import { captureAffiliateAttribution } from "@/lib/affiliate-attribution";
 
 export const Route = createFileRoute("/cadastro")({
   head: () => ({
@@ -41,6 +42,7 @@ function Cadastro() {
   const [enviado, setEnviado] = useState(false);
 
   useEffect(() => {
+    captureAffiliateAttribution();
     const compra = new URLSearchParams(window.location.search).get("compra");
     if (!compra) return;
     let active = true;
