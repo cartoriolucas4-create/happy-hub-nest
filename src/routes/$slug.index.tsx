@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import type { CSSProperties } from "react";
 import { MapPin, Phone, Instagram, Facebook, Clock, Navigation, Globe, Scissors, MessageCircle, ChevronRight, Sparkles, Package } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { mediaUrl } from "@/lib/media";
 import { fetchGaleria, GALERIA_PADRAO } from "@/lib/gallery";
 import { accentStyle } from "@/lib/theme";
+import { captureAffiliateAttribution } from "@/lib/affiliate-attribution";
 import { WhatsAppFloat } from "@/components/public/WhatsAppFloat";
 import { Reveal } from "@/components/public/Reveal";
 import heroPadrao from "@/assets/lux-hero.jpg";
@@ -35,6 +37,7 @@ function Regua() { return <span className="mt-6 block h-px w-16 bg-gradient-to-r
 
 function PaginaPublica() {
   const { slug } = Route.useParams();
+  useEffect(() => { captureAffiliateAttribution(); }, []);
   const { data, isLoading, error } = useQuery({
     queryKey: ["public-shop", slug],
     queryFn: async () => {
