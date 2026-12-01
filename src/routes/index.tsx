@@ -8,6 +8,7 @@ import {
   CalendarCheck, Wallet, TrendingUp, Receipt, ArrowDownLeft, ArrowUpRight, Volume2, VolumeX,
 } from "lucide-react";
 import heroImg from "@/assets/hero-barbearia.jpg";
+import { captureAffiliateAttribution } from "@/lib/affiliate-attribution";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -126,6 +127,7 @@ function ProductDemo() {
 
 function Landing() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  useEffect(() => { captureAffiliateAttribution(); }, []);
   const close = () => setMobileOpen(false);
   return <div className="landing-page min-h-screen bg-background text-foreground">
     <header className="sticky top-0 z-50 border-b border-border/70 bg-background/90 backdrop-blur-xl">
