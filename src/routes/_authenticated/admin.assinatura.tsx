@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Clock3, CreditCard, Loader2, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useShop } from "@/lib/shop";
+import { captureAffiliateAttribution, getAffiliateAttribution } from "@/lib/affiliate-attribution";
 
 export const Route = createFileRoute("/_authenticated/admin/assinatura")({
   validateSearch: (search: Record<string, unknown>): { plano?: string } => ({
@@ -29,8 +30,10 @@ function AssinaturaPage() {
   const [message, setMessage] = useState("");
   const [paid, setPaid] = useState(false);
   const [orderNsu, setOrderNsu] = useState("");
+  const [affiliateCode, setAffiliateCode] = useState("");
 
   useEffect(() => {
+    setAffiliateCode(captureAffiliateAttribution() || getAffiliateAttribution() || "");
     const params = new URLSearchParams(window.location.search);
     const requested = params.get("plano");
 
@@ -111,7 +114,7 @@ function AssinaturaPage() {
 
     try {
       const { data, error } = await supabase.functions.invoke("infinitepay-create-checkout", {
-        body: { plan },
+        body: { plan, affiliate_code: affiliateCode || null },
       });
 
       if (error) throw error;
@@ -159,6 +162,7 @@ function AssinaturaPage() {
           Selecione o plano e continue para o pagamento seguro. O checkout será aberto em uma nova
           aba; esta página permanecerá aberta para acompanhar a confirmação.
         </p>
+        {affiliateCode && <div className="mt-4 rounded-lg border border-primary/25 bg-primary/5 p-3 text-sm"><p className="font-semibold text-primary">Indicação preservada: {affiliateCode}</p><p className="mt-1 text-xs text-muted-foreground">A indicação será vinculada ao pedido e validada após a confirmação do pagamento do plano anual.</p></div>}
 
         {trialExpired && (
           <div
