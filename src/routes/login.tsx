@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { isEmail } from "@/lib/barber";
 import { getAuthenticatedArea, homeForArea } from "@/lib/auth-area";
 import { canonicalSiteUrl } from "@/lib/public-links";
+import { captureAffiliateAttribution } from "@/lib/affiliate-attribution";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -57,6 +58,7 @@ function LoginPage() {
   const [recuperando, setRecuperando] = useState(false);
 
   useEffect(() => {
+    captureAffiliateAttribution();
     let active = true;
 
     void getAuthenticatedArea()
