@@ -36,10 +36,30 @@ Deno.serve(async (req: Request) => {
 
     const body = await req.json();
     const plan = String(body?.plan ?? "") as keyof typeof plans;
-    const affiliateCode = typeof body?.affiliate_code === "string" ? body.affiliate_code.trim().toUpperCase().slice(0, 32) : null;
+    const requestedAffiliateCode = typeof body?.affiliate_code === "string"
+      ? body.affiliate_code.trim().toUpperCase()
+      : null;
     if (!Object.prototype.hasOwnProperty.call(plans, plan)) return json({ error: "invalid_plan" }, 400);
+    if (requestedAffiliateCode && !/^[A-Z0-9]{6,32}$/.test(requestedAffiliateCode)) {
+      return json({ error: "invalid_affiliate_code" }, 400);
+    }
 
     const admin = createClient(url, service);
+    let affiliateCode: string | null = null;
+    if (plan === "anual" && requestedAffiliateCode) {
+      // Validate browser attribution against the active affiliate registry before
+      // persisting it on the order. The webhook validates it again when paid.
+      const { data: affiliate, error: affiliateError } = await admin
+        .from("affiliate_profiles")
+        .select("referral_code")
+        .eq("referral_code", requestedAffiliateCode)
+        .eq("active", true)
+        .maybeSingle();
+      if (affiliateError) throw affiliateError;
+      if (!affiliate) return json({ error: "invalid_affiliate_code" }, 400);
+      affiliateCode = affiliate.referral_code;
+    }
+
     const { data: shop, error: shopError } = await admin.from("barbershops").select("id").eq("owner_id", user.id).maybeSingle();
     if (shopError) throw shopError;
     if (!shop) return json({ error: "barbershop_not_found" }, 404);
