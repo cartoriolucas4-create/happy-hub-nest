@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, CheckCircle2, CreditCard, Loader2, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { captureAffiliateAttribution, getAffiliateAttribution } from "@/lib/affiliate-attribution";
 
 export const Route = createFileRoute("/comprar")({
   head: () => ({
@@ -61,26 +62,9 @@ function ComprarPage() {
     const params = new URLSearchParams(window.location.search);
     const requested = params.get("plano");
     const referral = params.get("indicacao")?.trim().toUpperCase();
-    let storedReferral = "";
-    try {
-      const raw = window.localStorage.getItem("minha-barbearia:affiliate-attribution");
-      if (raw) {
-        const attribution = JSON.parse(raw) as { code?: unknown; expiresAt?: unknown };
-        if (typeof attribution.code === "string" &&
-            /^[A-Z0-9]{6,32}$/.test(attribution.code) &&
-            typeof attribution.expiresAt === "number" &&
-            attribution.expiresAt > Date.now()) {
-          storedReferral = attribution.code;
-        } else {
-          window.localStorage.removeItem("minha-barbearia:affiliate-attribution");
-        }
-      }
-    } catch {
-      // Storage can be disabled by browser privacy settings; the URL fallback
-      // still supports a direct referral link.
-    }
+    const capturedReferral = captureAffiliateAttribution();
     const validUrlReferral = referral && /^[A-Z0-9]{6,32}$/.test(referral) ? referral : "";
-    setAffiliateCode(storedReferral || validUrlReferral);
+    setAffiliateCode(capturedReferral || getAffiliateAttribution() || validUrlReferral);
     if (requested && Object.prototype.hasOwnProperty.call(PLANS, requested)) {
       setPlan(requested as Plan);
     }
