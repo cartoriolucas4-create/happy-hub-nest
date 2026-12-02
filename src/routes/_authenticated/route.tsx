@@ -6,7 +6,7 @@ export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async ({ location }) => {
     const session = await getAuthenticatedArea();
     if (!session) throw redirect({ to: "/login" });
-    const wantsSuperAdmin = location.pathname.startsWith("/super-admin");
+    const wantsSuperAdmin = location.pathname.startsWith("/super-admin") || location.pathname === "/admin/prospeccao";
     if (session.area === "barbershop" && !location.pathname.startsWith("/admin/assinatura")) {
       const { data: licenseRows, error: licenseError } = await (await import("@/integrations/supabase/client")).supabase.rpc("minha_licenca");
       if (licenseError) throw licenseError;
