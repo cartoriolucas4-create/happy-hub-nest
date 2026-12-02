@@ -33,6 +33,7 @@ import { Route as AuthenticatedAdminMeuLinkRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminPagamentosRouteImport } from './routes/_authenticated/admin.pagamentos'
 import { Route as AuthenticatedAdminServicosRouteImport } from './routes/_authenticated/admin.servicos'
 import { Route as AuthenticatedAdminVendasExternasRouteImport } from './routes/_authenticated/admin.vendas-externas'
+import { Route as AuthenticatedAdminProspeccaoRouteImport } from './routes/_authenticated/admin.prospeccao'
 import { Route as AuthenticatedSuperAdminIndexRouteImport } from './routes/_authenticated/super-admin.index'
 import { Route as AuthenticatedSuperAdminAcessosRouteImport } from './routes/_authenticated/super-admin.acessos'
 import { Route as AuthenticatedSuperAdminHistoricoRouteImport } from './routes/_authenticated/super-admin.historico'
@@ -176,6 +177,11 @@ const AuthenticatedAdminVendasExternasRoute =
     path: '/admin/vendas-externas',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminProspeccaoRoute = AuthenticatedAdminProspeccaoRouteImport.update({
+  id: '/admin/prospeccao',
+  path: '/admin/prospeccao',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSuperAdminIndexRoute =
   AuthenticatedSuperAdminIndexRouteImport.update({
     id: '/super-admin/',
@@ -246,6 +252,8 @@ export interface FileRoutesByFullPath {
   '/admin/pagamentos': typeof AuthenticatedAdminPagamentosRoute
   '/admin/servicos': typeof AuthenticatedAdminServicosRoute
   '/admin/vendas-externas': typeof AuthenticatedAdminVendasExternasRoute
+  '/admin/prospeccao': typeof AuthenticatedAdminProspeccaoRoute
+  '/admin/prospeccao': typeof AuthenticatedAdminProspeccaoRoute
   '/super-admin/acessos': typeof AuthenticatedSuperAdminAcessosRoute
   '/super-admin/historico': typeof AuthenticatedSuperAdminHistoricoRoute
   '/super-admin/whatsapp': typeof AuthenticatedSuperAdminWhatsappRoute
@@ -314,6 +322,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/pagamentos': typeof AuthenticatedAdminPagamentosRoute
   '/_authenticated/admin/servicos': typeof AuthenticatedAdminServicosRoute
   '/_authenticated/admin/vendas-externas': typeof AuthenticatedAdminVendasExternasRoute
+  '/_authenticated/admin/prospeccao': typeof AuthenticatedAdminProspeccaoRoute
   '/_authenticated/super-admin/acessos': typeof AuthenticatedSuperAdminAcessosRoute
   '/_authenticated/super-admin/historico': typeof AuthenticatedSuperAdminHistoricoRoute
   '/_authenticated/super-admin/whatsapp': typeof AuthenticatedSuperAdminWhatsappRoute
@@ -349,6 +358,8 @@ export interface FileRouteTypes {
     | '/admin/pagamentos'
     | '/admin/servicos'
     | '/admin/vendas-externas'
+    | '/admin/prospeccao'
+    | '/admin/prospeccao'
     | '/super-admin/acessos'
     | '/super-admin/historico'
     | '/super-admin/whatsapp'
@@ -416,6 +427,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/pagamentos'
     | '/_authenticated/admin/servicos'
     | '/_authenticated/admin/vendas-externas'
+    | '/_authenticated/admin/prospeccao'
     | '/_authenticated/super-admin/acessos'
     | '/_authenticated/super-admin/historico'
     | '/_authenticated/super-admin/whatsapp'
@@ -603,6 +615,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminServicosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/prospeccao': {
+      id: '/_authenticated/admin/prospeccao'
+      path: '/admin/prospeccao'
+      fullPath: '/admin/prospeccao'
+      preLoaderRoute: typeof AuthenticatedAdminProspeccaoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/vendas-externas': {
       id: '/_authenticated/admin/vendas-externas'
       path: '/admin/vendas-externas'
@@ -685,6 +704,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminPagamentosRoute: typeof AuthenticatedAdminPagamentosRoute
   AuthenticatedAdminServicosRoute: typeof AuthenticatedAdminServicosRoute
   AuthenticatedAdminVendasExternasRoute: typeof AuthenticatedAdminVendasExternasRoute
+  AuthenticatedAdminProspeccaoRoute: typeof AuthenticatedAdminProspeccaoRoute
   AuthenticatedSuperAdminAcessosRoute: typeof AuthenticatedSuperAdminAcessosRoute
   AuthenticatedSuperAdminHistoricoRoute: typeof AuthenticatedSuperAdminHistoricoRoute
   AuthenticatedSuperAdminWhatsappRoute: typeof AuthenticatedSuperAdminWhatsappRoute
@@ -710,6 +730,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminPagamentosRoute: AuthenticatedAdminPagamentosRoute,
   AuthenticatedAdminServicosRoute: AuthenticatedAdminServicosRoute,
   AuthenticatedAdminVendasExternasRoute: AuthenticatedAdminVendasExternasRoute,
+  AuthenticatedAdminProspeccaoRoute: AuthenticatedAdminProspeccaoRoute,
   AuthenticatedSuperAdminAcessosRoute: AuthenticatedSuperAdminAcessosRoute,
   AuthenticatedSuperAdminHistoricoRoute: AuthenticatedSuperAdminHistoricoRoute,
   AuthenticatedSuperAdminWhatsappRoute: AuthenticatedSuperAdminWhatsappRoute,
