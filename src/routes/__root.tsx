@@ -9,6 +9,7 @@ import { formatBrlInput } from "@/lib/barber";
 import { CANONICAL_ORIGIN, getCanonicalRedirectUrl } from "@/lib/public-links";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { captureAffiliateAttribution } from "@/lib/affiliate-attribution";
 
 function NotFoundComponent() { return <div className="flex min-h-screen items-center justify-center bg-background px-4"><div className="max-w-md text-center"><h1 className="text-7xl font-bold text-foreground">404</h1><h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2><p className="mt-2 text-sm text-muted-foreground">The page you're looking for doesn't exist or has been moved.</p><div className="mt-6"><Link to="/" className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Go home</Link></div></div></div>; }
 
@@ -194,45 +195,28 @@ function BrlInputController() {
   return null;
 }
 
-const AFFILIATE_STORAGE_KEY = "minha-barbearia:affiliate-attribution";
-const AFFILIATE_ATTRIBUTION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-
-type AffiliateAttribution = { code: string; capturedAt: number; expiresAt: number };
-
-function readAffiliateAttribution(): AffiliateAttribution | null {
-  try {
-    const raw = window.localStorage.getItem(AFFILIATE_STORAGE_KEY);
-    if (!raw) return null;
-    const value = JSON.parse(raw) as Partial<AffiliateAttribution>;
-    if (typeof value.code !== "string" || !/^[A-Z0-9]{6,32}$/.test(value.code) ||
-        typeof value.expiresAt !== "number" || value.expiresAt <= Date.now()) {
-      window.localStorage.removeItem(AFFILIATE_STORAGE_KEY);
-      return null;
-    }
-    return value as AffiliateAttribution;
-  } catch {
-    return null;
-  }
-}
-
 function AffiliateAttributionController() {
   useEffect(() => {
+    // Capture the original referral at the application root, before any route
+    // redirect or navigation can discard the query string. The shared helper
+    // applies first-touch attribution and the same 90-day expiry everywhere.
     const url = new URL(window.location.href);
-    const requested = url.searchParams.get("indicacao")?.trim().toUpperCase();
-    if (requested && /^[A-Z0-9]{6,32}$/.test(requested)) {
-      // First-touch attribution: a later referral link does not overwrite a
-      // still-valid referral already captured in this browser.
-      if (!readAffiliateAttribution()) {
-        const now = Date.now();
-        const attribution: AffiliateAttribution = {
-          code: requested,
-          capturedAt: now,
-          expiresAt: now + AFFILIATE_ATTRIBUTION_TTL_MS,
-        };
-        try { window.localStorage.setItem(AFFILIATE_STORAGE_KEY, JSON.stringify(attribution)); } catch {}
+    captureAffiliateAttribution(url.search);
+
+    const referralParams = ["indicacao", "ref", "referral", "affiliate_code", "affiliate"];
+    let changed = false;
+    for (const key of referralParams) {
+      if (url.searchParams.has(key)) {
+        url.searchParams.delete(key);
+        changed = true;
       }
-      url.searchParams.delete("indicacao");
-      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+    if (changed) {
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${url.pathname}${url.search}${url.hash}`,
+      );
     }
   }, []);
   return null;
