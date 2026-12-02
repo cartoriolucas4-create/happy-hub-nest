@@ -1,7 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { LayoutDashboard, CalendarDays, ClipboardList, Users, Ban, Settings, Link2, LogOut, Menu, X, ChevronDown, ShoppingCart, ReceiptText, Shield, Gift } from "lucide-react";
+import { LayoutDashboard, CalendarDays, ClipboardList, Users, Ban, Settings, Link2, LogOut, Menu, X, ChevronDown, ShoppingCart, ReceiptText, Shield, Gift, Target } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AccessGate } from "@/components/admin/AccessGate";
 import { LicenseBannerWithAds } from "@/components/admin/LicenseBannerWithAds";
@@ -95,6 +95,7 @@ export function AdminShell({ title, subtitle, actions, children }: { title: stri
       <Link to="/admin/vendas-externas" onClick={() => setOpen(false)} className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors ${isActive(pathname, "/admin/vendas-externas") ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}><ShoppingCart className="h-4 w-4" aria-hidden="true" />Vendas no balcão</Link>
       <Link to="/admin/custos" onClick={() => setOpen(false)} className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors ${isActive(pathname, "/admin/custos") ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}><ReceiptText className="h-4 w-4" aria-hidden="true" />Despesas</Link>
       {isSuperAdmin && <Link to="/super-admin" onClick={() => setOpen(false)} className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors ${isActive(pathname, "/super-admin") ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}><Shield className="h-4 w-4" aria-hidden="true" />Admin Geral</Link>}
+      {isSuperAdmin && <Link to="/admin/prospeccao" onClick={() => setOpen(false)} className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors ${isActive(pathname, "/admin/prospeccao") ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}><Target className="h-4 w-4" aria-hidden="true" />Prospecção Geral</Link>}
       {SIDEBAR_GROUPS.map((group) => { const active = group.items.some((item) => isActive(pathname, item.to)); const expanded = groups[group.key]; return (
         <div key={group.key}>
           <button type="button" aria-expanded={expanded} onClick={() => toggleGroup(group.key)} className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors ${active ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}><group.icon className="h-4 w-4" aria-hidden="true" /><span className="flex-1 text-left">{group.label}</span>{group.key === "agenda" && !pendingAgendamentosError && pendingAgendamentos > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" aria-label="Há agendamentos pendentes" title="Há agendamentos pendentes" />}<ChevronDown className={`h-4 w-4 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`} aria-hidden="true" /></button>
