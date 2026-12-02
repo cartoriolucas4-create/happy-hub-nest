@@ -63,7 +63,7 @@ function Pagamentos() {
   }, [qc]);
 
   const { data: metodos = [], isLoading } = useQuery({
-    queryKey: ["payment-methods-admin", shop?.id], enabled: Boolean(shop?.id),
+    queryKey: ["payment-methods-admin", shop?.id], enabled: Boolean(shop?.id) && checkoutMode === "whatsapp",
     queryFn: async () => {
       await ensureDefaultPayments(shop!.id);
       const { data, error } = await supabase.from("payment_methods").select("*").eq("barbershop_id", shop!.id).order("display_order").order("created_at");
@@ -110,7 +110,7 @@ function Pagamentos() {
   }
 
   return (
-    <AdminShell title="Meios de pagamento" subtitle="Dinheiro, cartões, Pix e pagamentos online pelo Mercado Pago." actions={checkoutMode === "whatsapp" ? <button className={btn} onClick={() => setForm(vazio)}><span className="flex items-center gap-2"><Plus className="h-4 w-4" /> ADICIONAR MEIO DE PAGAMENTO</span></button> : undefined}>
+    <AdminShell title="Meios de pagamento" subtitle="Configure o checkout dos agendamentos e os meios de recebimento manuais." actions={checkoutMode === "whatsapp" ? <button className={btn} onClick={() => setForm(vazio)}><span className="flex items-center gap-2"><Plus className="h-4 w-4" /> ADICIONAR MEIO DE PAGAMENTO</span></button> : undefined}>
       <section className="mb-8 rounded-lg border border-border bg-card p-5">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/5 text-primary"><CreditCard className="h-5 w-5" /></div>
