@@ -13,7 +13,8 @@
   },
   "overrides": {
     "rolldown": "1.2.1",
-    "@tanstack/start-server-core": "1.169.39"
+    "@tanstack/start-server-core": "1.169.39",
+    "@babel/helper-string-parser": "7.27.1"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
