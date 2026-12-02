@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, CheckCircle2, ChevronDown, Copy, Download, ExternalLink, MessageCircle, Plus, Search, Smartphone, Sparkles, Store, Target, Upload, Users, X } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, Copy, Download, ExternalLink, History, MessageCircle, Plus, RotateCcw, Search, Smartphone, Sparkles, Store, Target, Trash2, Upload, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell, btn, btnGhost, input } from "@/components/admin/AdminShell";
@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_authenticated/admin/prospeccao")({
 });
 
 type LeadStatus = "new" | "ready" | "contacted" | "replied" | "interested" | "demo" | "proposal" | "converted" | "no_interest" | "invalid" | "do_not_contact";
-type Lead = { id:string; name:string; phone:string; phone_normalized:string; city:string|null; state:string|null; instagram_url:string|null; website_url:string|null; booking_status:"no_booking_found"|"has_booking"|"unknown"; potential:"high"|"medium"|"low"; research_notes:string|null; initial_message:string|null; status:LeadStatus; assigned_chip_id:string|null; assigned_to:string|null; first_contact_at:string|null; last_contact_at:string|null; created_at:string };
+type Lead = { id:string; deleted_at?:string|null; deleted_by?:string|null; name:string; phone:string; phone_normalized:string; city:string|null; state:string|null; instagram_url:string|null; website_url:string|null; booking_status:"no_booking_found"|"has_booking"|"unknown"; potential:"high"|"medium"|"low"; research_notes:string|null; initial_message:string|null; status:LeadStatus; assigned_chip_id:string|null; assigned_to:string|null; first_contact_at:string|null; last_contact_at:string|null; created_at:string };
 type Chip = { id:string; label:string; phone:string; phone_normalized:string; daily_goal:number; active:boolean; assigned_to:string|null };
 const statusLabels:Record<LeadStatus,string>={new:"Novo",ready:"Pronto para contato",contacted:"Contatado",replied:"Respondeu",interested:"Interessado",demo:"Demonstração",proposal:"Proposta",converted:"Convertido",no_interest:"Sem interesse",invalid:"Número inválido",do_not_contact:"Não abordar"};
 const statusStyles:Record<LeadStatus,string>={new:"bg-sky-500/10 text-sky-400",ready:"bg-primary/10 text-primary",contacted:"bg-amber-500/10 text-amber-400",replied:"bg-violet-500/10 text-violet-400",interested:"bg-emerald-500/10 text-emerald-400",demo:"bg-cyan-500/10 text-cyan-400",proposal:"bg-orange-500/10 text-orange-400",converted:"bg-emerald-600/15 text-emerald-500",no_interest:"bg-muted text-muted-foreground",invalid:"bg-destructive/10 text-destructive",do_not_contact:"bg-destructive/10 text-destructive"};
@@ -36,15 +36,18 @@ function extractPayload(raw:string):any {
 function ProspeccaoPage(){
   const {data:isSuperAdmin,isLoading:roleLoading}=useIsSuperAdmin();
   const qc=useQueryClient();
-  const [quantity,setQuantity]=useState(30),[raw,setRaw]=useState(""),[filter,setFilter]=useState("new"),[search,setSearch]=useState(""),[selected,setSelected]=useState<string[]>([]),[chipForm,setChipForm]=useState(false),[chipLabel,setChipLabel]=useState("Chip 01"),[chipPhone,setChipPhone]=useState(""),[chipGoal,setChipGoal]=useState(20),[chipOwner,setChipOwner]=useState("João"),[batchSize,setBatchSize]=useState(5),[batchQueue,setBatchQueue]=useState<string[]>([]),[activeLead,setActiveLead]=useState<Lead|null>(null),[busy,setBusy]=useState(false);
-  const leadsQuery=useQuery({queryKey:["prospect-leads"],enabled:isSuperAdmin===true,queryFn:async()=>{const {data,error}=await (supabase as any).from("prospect_leads").select("*").order("created_at",{ascending:false});if(error)throw error;return (data??[]) as Lead[];}});
+  const [quantity,setQuantity]=useState(30),[raw,setRaw]=useState(""),[filter,setFilter]=useState("new"),[search,setSearch]=useState(""),[selected,setSelected]=useState<string[]>([]),[chipForm,setChipForm]=useState(false),[chipLabel,setChipLabel]=useState("Chip 01"),[chipPhone,setChipPhone]=useState(""),[chipGoal,setChipGoal]=useState(20),[chipOwner,setChipOwner]=useState("João"),[batchSize,setBatchSize]=useState(5),[batchQueue,setBatchQueue]=useState<string[]>([]),[activeLead,setActiveLead]=useState<Lead|null>(null),[busy,setBusy]=useState(false),[note,setNote]=useState("");
+  const leadsQuery=useQuery({queryKey:["prospect-leads"],enabled:isSuperAdmin===true,queryFn:async()=>{const {data,error}=await (supabase as any).from("prospect_leads").select("*").is("deleted_at",null).order("created_at",{ascending:false});if(error)throw error;return (data??[]) as Lead[];}});
   const chipsQuery=useQuery({queryKey:["prospect-chips"],enabled:isSuperAdmin===true,queryFn:async()=>{const {data,error}=await (supabase as any).from("prospect_chips").select("*").order("created_at");if(error)throw error;return (data??[]) as Chip[];}});
-  const leads=leadsQuery.data??[],chips=chipsQuery.data??[];
+  const trashQuery=useQuery({queryKey:["prospect-trash"],enabled:isSuperAdmin===true,queryFn:async()=>{const {data,error}=await (supabase as any).from("prospect_leads").select("*").not("deleted_at","is",null).order("deleted_at",{ascending:false});if(error)throw error;return (data??[]) as Lead[];}});
+  const activityQuery=useQuery({queryKey:["prospect-activity",activeLead?.id],enabled:isSuperAdmin===true&&Boolean(activeLead?.id),queryFn:async()=>{const {data,error}=await (supabase as any).from("prospect_activity").select("*").eq("lead_id",activeLead!.id).order("created_at",{ascending:false}).limit(100);if(error)throw error;return data??[];}});
+
+  const leads=(leadsQuery.data??[]).filter(l=>!l.deleted_at),chips=chipsQuery.data??[],trash=trashQuery.data??[],activity=activityQuery.data??[];
   const filtered=useMemo(()=>leads.filter(l=>(filter==="all"||l.status===filter)&&(!search||[l.name,l.phone,l.city,l.state].join(" ").toLowerCase().includes(search.toLowerCase()))),[leads,filter,search]);
   const stats=useMemo(()=>({total:leads.length,new:leads.filter(x=>["new","ready"].includes(x.status)).length,contacted:leads.filter(x=>["contacted","replied","interested","demo","proposal"].includes(x.status)).length,interested:leads.filter(x=>["interested","demo","proposal"].includes(x.status)).length,converted:leads.filter(x=>x.status==="converted").length}),[leads]);
   const today=new Date().toISOString().slice(0,10);
   const daily=(chip:Chip)=>leads.filter(l=>l.assigned_chip_id===chip.id&&l.last_contact_at?.slice(0,10)===today).length;
-  const refresh=()=>{void qc.invalidateQueries({queryKey:["prospect-leads"]});void qc.invalidateQueries({queryKey:["prospect-chips"]});};
+  const refresh=()=>{void qc.invalidateQueries({queryKey:["prospect-leads"]});void qc.invalidateQueries({queryKey:["prospect-chips"]});void qc.invalidateQueries({queryKey:["prospect-trash"]});};
   async function importLeads(){
     if(!raw.trim())return toast.error("Cole o resultado do ChatGPT primeiro.");
     setBusy(true);
@@ -66,6 +69,34 @@ function ProspeccaoPage(){
     const current=leads.find(x=>x.id===id);if(!current)return;
     const {error}=await (supabase as any).from("prospect_leads").update(patch).eq("id",id);if(error){toast.error(error.message);return;}
     await (supabase as any).from("prospect_activity").insert({lead_id:id,event_type:eventType,details:patch});refresh();setActiveLead(null);toast.success("Registro atualizado.");
+  }
+  async function toggleChip(chip:Chip){
+    const {error}=await (supabase as any).from("prospect_chips").update({active:!chip.active}).eq("id",chip.id);
+    if(error){toast.error(error.message);return;}refresh();toast.success(chip.active?"Número desativado.":"Número reativado.");
+  }
+  async function addNote(lead:Lead){
+    const textValue=note.trim();if(!textValue)return toast.error("Digite uma observação antes de adicionar.");
+    const {error}=await (supabase as any).from("prospect_activity").insert({lead_id:lead.id,chip_id:lead.assigned_chip_id,event_type:"status_changed",details:{text:textValue,kind:"note"}});
+    if(error){toast.error(error.message);return;}setNote("");void qc.invalidateQueries({queryKey:["prospect-activity",lead.id]});toast.success("Observação adicionada ao histórico.");
+  }
+  async function trashLead(lead:Lead){
+    if(!window.confirm(`Mover "${lead.name}" para a lixeira? O registro poderá ser restaurado.`))return;
+    const {data:auth}=await supabase.auth.getUser();
+    const {error}=await (supabase as any).from("prospect_leads").update({deleted_at:new Date().toISOString(),deleted_by:auth.user?.id??null}).eq("id",lead.id);
+    if(error){toast.error(error.message);return;}
+    await (supabase as any).from("prospect_activity").insert({lead_id:lead.id,chip_id:lead.assigned_chip_id,event_type:"status_changed",details:{text:"Registro movido para a lixeira."}});
+    setActiveLead(null);setSelected(s=>s.filter(id=>id!==lead.id));refresh();void qc.invalidateQueries({queryKey:["prospect-trash"]});toast.success("Registro movido para a lixeira.");
+  }
+  async function restoreLead(lead:Lead){
+    const {error}=await (supabase as any).from("prospect_leads").update({deleted_at:null,deleted_by:null}).eq("id",lead.id);
+    if(error){toast.error(error.message);return;}refresh();void qc.invalidateQueries({queryKey:["prospect-trash"]});toast.success("Registro restaurado.");
+  }
+  async function permanentlyDelete(lead:Lead){
+    if(!window.confirm(`Excluir definitivamente "${lead.name}" e o histórico associado? Esta ação não pode ser desfeita.`))return;
+    const {error:activityError}=await (supabase as any).from("prospect_activity").delete().eq("lead_id",lead.id);
+    if(activityError){toast.error(activityError.message);return;}
+    const {error}=await (supabase as any).from("prospect_leads").delete().eq("id",lead.id);
+    if(error){toast.error(error.message);return;}refresh();void qc.invalidateQueries({queryKey:["prospect-trash"]});toast.success("Registro excluído definitivamente.");
   }
   async function assignChip(id:string,chipId:string){const {error}=await (supabase as any).from("prospect_leads").update({assigned_chip_id:chipId||null,assigned_to:chips.find(c=>c.id===chipId)?.assigned_to??null}).eq("id",id);if(error){toast.error(error.message);return;}refresh();}
   function openWhatsApp(lead:Lead){
