@@ -110,7 +110,7 @@ function Pagamentos() {
   }
 
   return (
-    <AdminShell title="Meios de pagamento" subtitle="Dinheiro, cartões, Pix e pagamentos online pelo Mercado Pago." actions={<button className={btn} onClick={() => setForm(vazio)}><span className="flex items-center gap-2"><Plus className="h-4 w-4" /> ADICIONAR MEIO DE PAGAMENTO</span></button>}>
+    <AdminShell title="Meios de pagamento" subtitle="Dinheiro, cartões, Pix e pagamentos online pelo Mercado Pago." actions={checkoutMode === "whatsapp" ? <button className={btn} onClick={() => setForm(vazio)}><span className="flex items-center gap-2"><Plus className="h-4 w-4" /> ADICIONAR MEIO DE PAGAMENTO</span></button> : undefined}>
       <section className="mb-8 rounded-lg border border-border bg-card p-5">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/5 text-primary"><CreditCard className="h-5 w-5" /></div>
@@ -146,6 +146,7 @@ function Pagamentos() {
         <div className="mt-4 rounded-md border border-border/60 bg-background/50 p-3 text-xs text-muted-foreground">Taxa da plataforma: <strong className="text-foreground">R$ 0,49 por transação</strong>. A tarifa própria do Mercado Pago continua sendo aplicada conforme as condições da conta do vendedor.</div>
       </section>
 
+      {checkoutMode === "whatsapp" ? <>
       {form && <form className="mb-8 grid gap-4 rounded-lg border border-border bg-card p-5 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); salvar.mutate(form); }}>
         <label className="sm:col-span-2"><span className="text-xs uppercase tracking-widest text-muted-foreground">Nome do meio de pagamento *</span><input className={input} placeholder="Ex.: Pix, Vale, Link de pagamento..." maxLength={60} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></label>
         <label className="sm:col-span-2"><span className="text-xs uppercase tracking-widest text-muted-foreground">Descrição (opcional)</span><input className={input} maxLength={160} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
@@ -156,6 +157,8 @@ function Pagamentos() {
       </form>}
 
       {isLoading ? <Empty>Carregando...</Empty> : metodos.length === 0 ? <Empty>Nenhum meio de pagamento cadastrado.</Empty> : <div className="space-y-3">{metodos.map((m, i) => <div key={m.id} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-card p-4"><div className="min-w-0"><p className="font-display text-lg">{m.icon ? `${m.icon} ` : ""}{m.name} <span className={`ml-2 rounded-full border px-2 py-0.5 text-[0.6rem] uppercase tracking-widest ${m.active ? "border-primary/50 text-primary" : "border-border text-muted-foreground"}`}>{m.active ? "Ativo" : "Inativo"}</span></p>{m.description && <p className="text-sm text-muted-foreground">{m.description}</p>}{isPix(m.name) && (m.pix_key || m.pix_beneficiary) && <div className="mt-2 rounded-md border border-primary/20 bg-primary/5 p-3 text-xs"><p><span className="text-muted-foreground">Beneficiário:</span> {m.pix_beneficiary || "Não informado"}</p>{m.pix_key && <p className="mt-1 flex flex-wrap items-center gap-2"><span><span className="text-muted-foreground">Chave:</span> {m.pix_key}</span><button type="button" className="inline-flex items-center gap-1 text-primary hover:underline" onClick={() => copiar(m.pix_key!)}><Copy className="h-3 w-3" />Copiar</button></p>}</div>}</div><div className="flex flex-wrap items-center gap-2"><button className={btnGhost} onClick={() => mover(i, -1)} aria-label="Subir"><ArrowUp className="h-4 w-4" /></button><button className={btnGhost} onClick={() => mover(i, 1)} aria-label="Descer"><ArrowDown className="h-4 w-4" /></button><button className={btnGhost} onClick={() => atualizar.mutate({ id: m.id, active: !m.active })}>{m.active ? "Desativar" : "Ativar"}</button><button className={btnGhost} aria-label={`Editar ${m.name}`} onClick={() => setForm({ id: m.id, name: m.name, description: m.description ?? "", icon: m.icon ?? "", active: m.active, pix_key: m.pix_key ?? "", pix_beneficiary: m.pix_beneficiary ?? "" })}><Pencil className="h-4 w-4" /></button><button className={`${btnGhost} hover:border-destructive hover:text-destructive`} aria-label={`Excluir ${m.name}`} onClick={() => excluir.mutate(m.id)}><Trash2 className="h-4 w-4" /></button></div></div>)}</div>}
+      </> : <div className="rounded-lg border border-border bg-background/40 p-4 text-sm text-muted-foreground">Os meios de pagamento manuais e a chave Pix cadastrada ficam preservados, mas não são solicitados no agendamento enquanto o Checkout InfinitePay estiver ativo. Pix, crédito e débito são processados diretamente pela InfinitePay.</div>}
+
     </AdminShell>
   );
 }
