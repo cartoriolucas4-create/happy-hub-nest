@@ -76,7 +76,7 @@ function ProspeccaoPage(){
   }
   async function addNote(lead:Lead){
     const textValue=note.trim();if(!textValue)return toast.error("Digite uma observação antes de adicionar.");
-    const {error}=await (supabase as any).from("prospect_activity").insert({lead_id:lead.id,chip_id:lead.assigned_chip_id,event_type:"status_changed",details:{text:textValue,kind:"note"}});
+    const {error}=await (supabase as any).from("prospect_activity").insert({lead_id:lead.id,chip_id:lead.assigned_chip_id,event_type:"note",details:{text:textValue}});
     if(error){toast.error(error.message);return;}setNote("");void qc.invalidateQueries({queryKey:["prospect-activity",lead.id]});toast.success("Observação adicionada ao histórico.");
   }
   async function trashLead(lead:Lead){
