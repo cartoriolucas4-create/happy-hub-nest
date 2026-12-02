@@ -1,10 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Copy, ExternalLink, Check, AlertTriangle, Share2 } from "lucide-react";
 import { AdminShell, btn, btnGhost } from "@/components/admin/AdminShell";
-import { supabase } from "@/integrations/supabase/client";
 import { useShop } from "@/lib/shop";
 import { useSetupStatus } from "@/lib/setup";
 import { publicShopUrl } from "@/lib/public-links";
@@ -23,58 +21,7 @@ export const Route = createFileRoute("/_authenticated/admin/meu-link")({
 function MeuLink() {
   const { data: shop } = useShop();
   const { data: status } = useSetupStatus(shop?.id);
-  const qc = useQueryClient();
   const url = shop ? publicShopUrl("", shop.slug) : "";
-  const [checkoutMode, setCheckoutMode] = useState<"whatsapp" | "infinitepay">("whatsapp");
-  const [infinitePayTag, setInfinitePayTag] = useState("");
-  const [savingCheckout, setSavingCheckout] = useState(false);
-
-  useEffect(() => {
-    if (!shop) return;
-    const settings = shop as unknown as CheckoutSettings;
-    setCheckoutMode(settings.checkout_mode === "infinitepay" ? "infinitepay" : "whatsapp");
-    setInfinitePayTag(settings.infinitepay_handle ?? "");
-  }, [shop]);
-
-  async function salvarCheckout() {
-    if (!shop) return;
-    const handle = infinitePayTag.trim().replace(/^\$/, "").replace(/\s/g, "");
-    if (checkoutMode === "infinitepay" && !handle) {
-      toast.error("Informe sua InfiniteTag para ativar o checkout automático.");
-      return;
-    }
-    if (checkoutMode === "infinitepay" && !/^[a-zA-Z0-9._-]{2,60}$/.test(handle)) {
-      toast.error("Confira sua InfiniteTag. Use o identificador da conta, sem o símbolo $.");
-      return;
-    }
-    setSavingCheckout(true);
-    try {
-      const values = {
-        checkout_mode: checkoutMode,
-        // Preserve the saved tag when the owner temporarily switches to WhatsApp.
-        infinitepay_handle: handle || (shop as unknown as CheckoutSettings).infinitepay_handle || null,
-      };
-      // Do not request a RETURNING row here: saving a private owner setting must
-      // not depend on the public storefront SELECT policy or its setup status.
-      const { error } = await supabase.from("barbershops")
-        .update(values as never)
-        .eq("id", shop.id);
-      if (error) throw error;
-      qc.setQueryData(["shop"], { ...shop, ...values });
-      await qc.invalidateQueries({ queryKey: ["shop"] });
-      toast.success(checkoutMode === "infinitepay"
-        ? "Checkout InfinitePay salvo com sucesso."
-        : "Checkout WhatsApp salvo com sucesso.");
-    } catch (error) {
-      const details = error as { message?: string; details?: string; hint?: string; code?: string };
-      const message = [details?.message, details?.details, details?.hint]
-        .filter(Boolean).join(" — ");
-      toast.error(message || "Não foi possível salvar. Confira sua conexão e tente novamente.");
-    } finally {
-      setSavingCheckout(false);
-    }
-  }
-
   async function copiar() {
     if (!shop || !url) return;
     await navigator.clipboard.writeText(url);
