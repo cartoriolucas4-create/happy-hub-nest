@@ -253,7 +253,6 @@ export interface FileRoutesByFullPath {
   '/admin/servicos': typeof AuthenticatedAdminServicosRoute
   '/admin/vendas-externas': typeof AuthenticatedAdminVendasExternasRoute
   '/admin/prospeccao': typeof AuthenticatedAdminProspeccaoRoute
-  '/admin/prospeccao': typeof AuthenticatedAdminProspeccaoRoute
   '/super-admin/acessos': typeof AuthenticatedSuperAdminAcessosRoute
   '/super-admin/historico': typeof AuthenticatedSuperAdminHistoricoRoute
   '/super-admin/whatsapp': typeof AuthenticatedSuperAdminWhatsappRoute
@@ -287,6 +286,7 @@ export interface FileRoutesByTo {
   '/admin/pagamentos': typeof AuthenticatedAdminPagamentosRoute
   '/admin/servicos': typeof AuthenticatedAdminServicosRoute
   '/admin/vendas-externas': typeof AuthenticatedAdminVendasExternasRoute
+  '/admin/prospeccao': typeof AuthenticatedAdminProspeccaoRoute
   '/super-admin/acessos': typeof AuthenticatedSuperAdminAcessosRoute
   '/super-admin/historico': typeof AuthenticatedSuperAdminHistoricoRoute
   '/super-admin/whatsapp': typeof AuthenticatedSuperAdminWhatsappRoute
@@ -393,6 +393,7 @@ export interface FileRouteTypes {
     | '/admin/pagamentos'
     | '/admin/servicos'
     | '/admin/vendas-externas'
+    | '/admin/prospeccao'
     | '/super-admin/acessos'
     | '/super-admin/historico'
     | '/super-admin/whatsapp'
