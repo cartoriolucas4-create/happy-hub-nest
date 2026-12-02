@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Users, Clock, ShieldCheck, AlertTriangle, Lock, Store } from "lucide-react";
+import { Users, Clock, ShieldCheck, AlertTriangle, Lock, Store, Target, ArrowUpRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SuperShell } from "@/components/superadmin/SuperShell";
 import { STATUS_LICENCA, dataHoraBr, statusLicencaClass, type LicenseStatus } from "@/lib/license";
@@ -50,6 +50,14 @@ function SuperDashboard() {
 
   return (
     <SuperShell title="Painel da Plataforma" subtitle="Administração geral da plataforma">
+      <Link to="/admin/prospeccao" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-primary/40 bg-primary/10 p-5 transition hover:border-primary hover:bg-primary/15">
+        <div className="flex items-center gap-4">
+          <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary/15 text-primary"><Target className="h-6 w-6" /></div>
+          <div><h2 className="text-lg font-semibold">Prospecção Geral</h2><p className="mt-1 text-sm text-muted-foreground">Gerencie leads, chips comerciais, contatos e oportunidades da Minha Barbearia.</p></div>
+        </div>
+        <span className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">Abrir prospecção <ArrowUpRight className="h-4 w-4" /></span>
+      </Link>
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card icon={Users} label="Clientes totais" value={stats?.total_clientes ?? 0} />
         <Card icon={Clock} label="Testes ativos" value={stats?.em_teste ?? 0} />
