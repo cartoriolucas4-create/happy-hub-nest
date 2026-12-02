@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, AlertCircle, ArrowUpRight, BarChart3, Check, CheckCircle2, ChevronDown, Clipboard, Copy, Download, ExternalLink, Filter, MessageCircle, Plus, Search, Send, Settings2, Smartphone, Sparkles, Store, Target, Upload, Users, X } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, Copy, Download, ExternalLink, MessageCircle, Plus, Search, Smartphone, Sparkles, Store, Target, Upload, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AdminShell, btn, btnGhost, input } from "@/components/admin/AdminShell";
@@ -36,7 +36,7 @@ function extractPayload(raw:string):any {
 function ProspeccaoPage(){
   const {data:isSuperAdmin,isLoading:roleLoading}=useIsSuperAdmin();
   const qc=useQueryClient();
-  const [quantity,setQuantity]=useState(30),[raw,setRaw]=useState(""),[filter,setFilter]=useState("new"),[search,setSearch]=useState(""),[selected,setSelected]=useState<string[]>([]),[chipForm,setChipForm]=useState(false),[chipLabel,setChipLabel]=useState("Chip 01"),[chipPhone,setChipPhone]=useState(""),[chipGoal,setChipGoal]=useState(20),[chipOwner,setChipOwner]=useState("João"),[batchSize,setBatchSize]=useState(5),[activeLead,setActiveLead]=useState<Lead|null>(null),[busy,setBusy]=useState(false);
+  const [quantity,setQuantity]=useState(30),[raw,setRaw]=useState(""),[filter,setFilter]=useState("new"),[search,setSearch]=useState(""),[selected,setSelected]=useState<string[]>([]),[chipForm,setChipForm]=useState(false),[chipLabel,setChipLabel]=useState("Chip 01"),[chipPhone,setChipPhone]=useState(""),[chipGoal,setChipGoal]=useState(20),[chipOwner,setChipOwner]=useState("João"),[batchSize,setBatchSize]=useState(5),[batchQueue,setBatchQueue]=useState<string[]>([]),[activeLead,setActiveLead]=useState<Lead|null>(null),[busy,setBusy]=useState(false);
   const leadsQuery=useQuery({queryKey:["prospect-leads"],enabled:isSuperAdmin===true,queryFn:async()=>{const {data,error}=await (supabase as any).from("prospect_leads").select("*").order("created_at",{ascending:false});if(error)throw error;return (data??[]) as Lead[];}});
   const chipsQuery=useQuery({queryKey:["prospect-chips"],enabled:isSuperAdmin===true,queryFn:async()=>{const {data,error}=await (supabase as any).from("prospect_chips").select("*").order("created_at");if(error)throw error;return (data??[]) as Chip[];}});
   const leads=leadsQuery.data??[],chips=chipsQuery.data??[];
@@ -52,7 +52,7 @@ function ProspeccaoPage(){
       const payload=extractPayload(raw);const rows=(payload.leads as any[]).map((x)=>{const phone=String(x.phone??"").trim(),normalized=normalizePhone(phone);if(!x.name||normalized.length<12) return null;return {name:String(x.name).trim(),phone,phone_normalized:normalized,city:x.city||null,state:x.state||null,instagram_url:x.instagram_url||null,website_url:x.website_url||null,booking_status:["no_booking_found","has_booking"].includes(x.booking_status)?x.booking_status:"unknown",potential:["high","low"].includes(x.potential)?x.potential:"medium",research_notes:[x.research_notes,x.source_url?("Fonte: "+x.source_url):""].filter(Boolean).join("\n"),initial_message:x.initial_message||null,status:"new"};}).filter(Boolean);
       if(!rows.length)throw new Error("Nenhum contato com telefone válido foi encontrado.");
       const {data:existing,error:readError}=await (supabase as any).from("prospect_leads").select("phone_normalized");if(readError)throw readError;
-      const known=new Set((existing??[]).map((x:any)=>x.phone_normalized));const unique=rows.filter((x:any)=>!known.has(x.phone_normalized));const duplicateCount=rows.length-unique.length;
+      const known=new Set((existing??[]).map((x:any)=>x.phone_normalized));const seen=new Set<string>();const unique=rows.filter((x:any)=>{if(known.has(x.phone_normalized)||seen.has(x.phone_normalized))return false;seen.add(x.phone_normalized);return true;});const duplicateCount=rows.length-unique.length;
       if(!unique.length){toast.info("Todos os contatos já existem no banco. Nenhum registro foi duplicado.");return;}
       const {error}=await (supabase as any).from("prospect_leads").upsert(unique,{onConflict:"phone_normalized",ignoreDuplicates:true});if(error)throw error;
       setRaw("");refresh();toast.success(`${unique.length} oportunidades importadas. ${duplicateCount} duplicadas ignoradas.`);
@@ -75,14 +75,18 @@ function ProspeccaoPage(){
     void (supabase as any).from("prospect_activity").insert({lead_id:lead.id,chip_id:lead.assigned_chip_id,event_type:"whatsapp_opened",details:{phone}}); 
   }
   function openBatch(){
-    const batch=selected.map(id=>leads.find(l=>l.id===id)).filter((x):x is Lead=>Boolean(x)).filter(l=>!["do_not_contact","converted","invalid"].includes(l.status));
-    if(!batch.length)return toast.error("Selecione contatos elegíveis.");
-    const chunks:Lead[][]=[];for(let i=0;i<batch.length;i+=batchSize)chunks.push(batch.slice(i,i+batchSize));
-    const first=chunks[0];let opened=0;
-    for(const lead of first){const url=`https://wa.me/${normalizePhone(lead.phone)}?text=${encodeURIComponent(lead.initial_message??"")}`;const w=window.open(url,"_blank");if(w)opened++;void (supabase as any).from("prospect_activity").insert({lead_id:lead.id,chip_id:lead.assigned_chip_id,event_type:"whatsapp_opened",details:{batch_size:first.length}});}
-    toast.info(`${opened} conversa(s) aberta(s) neste lote. Os próximos lotes ficam na fila.`);
-  }
-  async function confirmSent(lead:Lead){
+    const source=batchQueue.length?batchQueue:selected;
+    const eligible=source.map(id=>leads.find(l=>l.id===id)).filter((x):x is Lead=>Boolean(x)).filter(l=>!["do_not_contact","converted","invalid","no_interest"].includes(l.status));
+    if(!eligible.length){setBatchQueue([]);return toast.error("Não há contatos elegíveis na fila.");}
+    const first=eligible.slice(0,batchSize);let opened=0;
+    for(const lead of first){
+      const url=`https://wa.me/${normalizePhone(lead.phone)}?text=${encodeURIComponent(lead.initial_message??"")}`;
+      const w=window.open(url,"_blank");if(w)opened++;
+      void (supabase as any).from("prospect_activity").insert({lead_id:lead.id,chip_id:lead.assigned_chip_id,event_type:"whatsapp_opened",details:{batch_size:first.length}});
+    }
+    const remaining=eligible.slice(first.length).map(l=>l.id);setBatchQueue(remaining);
+    toast.info(`${opened} conversa(s) aberta(s). ${remaining.length} contato(s) permanecem na fila.`);
+  }  async function confirmSent(lead:Lead){
     const now=new Date().toISOString();const chip=chips.find(c=>c.id===lead.assigned_chip_id);
     const {error}=await (supabase as any).from("prospect_leads").update({status:"contacted",first_contact_at:lead.first_contact_at??now,last_contact_at:now}).eq("id",lead.id);if(error){toast.error(error.message);return;}
     await (supabase as any).from("prospect_activity").insert({lead_id:lead.id,chip_id:lead.assigned_chip_id,event_type:"message_sent",details:{confirmed_by_user:true}});
@@ -109,7 +113,7 @@ function ProspeccaoPage(){
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-muted-foreground">Duplicidades por telefone normalizado são ignoradas; a ficha preserva histórico de contatos.</p><button className={btn} disabled={busy||!raw.trim()} onClick={()=>void importLeads()}>{busy?"ANALISANDO...":"ANALISAR E IMPORTAR"}</button></div>
       </section>
       <section className="rounded-xl border border-border bg-card p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Banco de oportunidades</h2><p className="text-xs text-muted-foreground">Selecione contatos para abrir conversas com mensagens individuais.</p></div><div className="flex gap-2"><button className={btnGhost} onClick={exportCsv}><Download className="mr-2 inline h-4 w-4"/>Exportar CSV</button><button className={btn} disabled={!selected.length} onClick={openBatch}><ExternalLink className="mr-2 inline h-4 w-4"/>Abrir lote ({selected.length})</button></div></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Banco de oportunidades</h2><p className="text-xs text-muted-foreground">Selecione contatos para abrir conversas com mensagens individuais.</p></div><div className="flex gap-2"><button className={btnGhost} onClick={exportCsv}><Download className="mr-2 inline h-4 w-4"/>Exportar CSV</button><button className={btn} disabled={!selected.length} onClick={openBatch}><ExternalLink className="mr-2 inline h-4 w-4"/>{batchQueue.length ? `Abrir próximo lote (${batchQueue.length})` : `Abrir lote (${selected.length})`}</button></div></div>
         <div className="mt-4 flex flex-wrap gap-2"><div className="relative min-w-48 flex-1"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground"/><input className={`${input} pl-9`} placeholder="Buscar nome, telefone ou cidade" value={search} onChange={e=>setSearch(e.target.value)}/></div><select className={`${input} w-auto min-w-44`} value={filter} onChange={e=>setFilter(e.target.value)}><option value="new">Novos</option><option value="all">Todos os status</option>{Object.entries(statusLabels).filter(([k])=>k!=="new").map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><select className={`${input} w-auto`} value={batchSize} onChange={e=>setBatchSize(Number(e.target.value))}><option value={1}>Lote de 1</option><option value={3}>Lote de 3</option><option value={5}>Lote de 5</option></select></div>
         {leadsQuery.isLoading?<p className="py-8 text-center text-sm text-muted-foreground">Carregando oportunidades...</p>:leadsQuery.error?<p className="py-5 text-sm text-destructive">{(leadsQuery.error as Error).message}</p>:<div className="mt-4 overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead><tr className="border-b border-border text-xs text-muted-foreground"><th className="p-2"><input type="checkbox" aria-label="Selecionar todos" checked={filtered.length>0&&filtered.every(x=>selected.includes(x.id))} onChange={e=>setSelected(e.target.checked?[...new Set([...selected,...filtered.map(x=>x.id)])]:selected.filter(id=>!filtered.some(x=>x.id===id)))}/></th><th className="p-2">Barbearia</th><th className="p-2">Localização</th><th className="p-2">Potencial</th><th className="p-2">Status</th><th className="p-2">Chip</th><th className="p-2">Ações</th></tr></thead><tbody>{filtered.map(l=><tr key={l.id} className="border-b border-border/70 hover:bg-secondary/30"><td className="p-2"><input type="checkbox" checked={selected.includes(l.id)} onChange={e=>setSelected(s=>e.target.checked?[...s,l.id]:s.filter(x=>x!==l.id))}/></td><td className="p-2"><button className="text-left font-medium hover:text-primary" onClick={()=>setActiveLead(l)}>{l.name}</button><p className="text-xs text-muted-foreground">{l.phone}</p></td><td className="p-2">{[l.city,l.state].filter(Boolean).join(" / ")||"—"}</td><td className="p-2"><span className={l.potential==="high"?"text-emerald-500":l.potential==="low"?"text-muted-foreground":"text-amber-500"}>{l.potential==="high"?"Alto":l.potential==="low"?"Baixo":"Médio"}</span></td><td className="p-2"><span className={`rounded-full px-2 py-1 text-xs ${statusStyles[l.status]}`}>{statusLabels[l.status]}</span></td><td className="p-2"><select aria-label={`Chip de ${l.name}`} className="max-w-36 rounded border border-border bg-background p-1.5 text-xs" value={l.assigned_chip_id??""} onChange={e=>void assignChip(l.id,e.target.value)}><option value="">Não atribuído</option>{chips.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></td><td className="p-2"><div className="flex gap-1"><button title="Abrir WhatsApp" className="rounded-md p-2 text-emerald-500 hover:bg-emerald-500/10" onClick={()=>openWhatsApp(l)}><MessageCircle className="h-4 w-4"/></button><button title="Registrar envio" className="rounded-md p-2 hover:bg-secondary" onClick={()=>void confirmSent(l)}><Check className="h-4 w-4"/></button><button title="Detalhes" className="rounded-md p-2 hover:bg-secondary" onClick={()=>setActiveLead(l)}><ChevronDown className="h-4 w-4"/></button></div></td></tr>)}</tbody></table></div>}
       </section>
