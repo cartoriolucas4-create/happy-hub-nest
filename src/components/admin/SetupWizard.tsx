@@ -79,6 +79,9 @@ export function SetupWizard({ shopId }: { shopId: string }) {
   const [hours, setHours] = useState<HourRow[]>([]);
   const [pixKey, setPixKey] = useState("");
   const [pixBeneficiary, setPixBeneficiary] = useState("");
+  const [checkoutMode, setCheckoutMode] = useState<"whatsapp" | "infinitepay">("whatsapp");
+  const [infinitePayTag, setInfinitePayTag] = useState("");
+  const [savingCheckout, setSavingCheckout] = useState(false);
   const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
   const [editingBarberId, setEditingBarberId] = useState<string | null>(null);
   const [editingPaymentId, setEditingPaymentId] = useState<string | null>(null);
@@ -90,18 +93,20 @@ export function SetupWizard({ shopId }: { shopId: string }) {
     enabled: Boolean(shopId),
     queryFn: async () => {
       await ensureDefaultPayments(shopId);
-      const [services, barbers, bh, payments, commissionRules] = await Promise.all([
+      const [services, barbers, bh, payments, commissionRules, shopSettings] = await Promise.all([
         supabase.from("services").select("id,nome,descricao,preco,duracao_minutos,ativo").eq("barbershop_id", shopId).order("nome"),
         supabase.from("barbers").select("id,nome,telefone,descricao,foto_url,ativo").eq("barbershop_id", shopId).order("nome"),
         supabase.from("business_hours").select("*").eq("barbershop_id", shopId).order("dia_semana"),
         supabase.from("payment_methods").select("*").eq("barbershop_id", shopId).order("display_order"),
         (supabase as any).from("barber_commission_rules").select("*").eq("barbershop_id", shopId).order("service_id"),
+        supabase.from("barbershops").select("*").eq("id", shopId).single(),
       ]);
       if (services.error) throw services.error;
       if (barbers.error) throw barbers.error;
       if (bh.error) throw bh.error;
       if (payments.error) throw payments.error;
-      return { services: services.data ?? [], barbers: barbers.data ?? [], bh: bh.data ?? [], payments: (payments.data ?? []) as unknown as Payment[], commissionRules: commissionRules.error ? [] : ((commissionRules.data ?? []) as CommissionRule[]) };
+      if (shopSettings.error) throw shopSettings.error;
+      return { services: services.data ?? [], barbers: barbers.data ?? [], bh: bh.data ?? [], payments: (payments.data ?? []) as unknown as Payment[], commissionRules: commissionRules.error ? [] : ((commissionRules.data ?? []) as CommissionRule[]), shopSettings: shopSettings.data };
     },
   });
 
@@ -120,6 +125,9 @@ export function SetupWizard({ shopId }: { shopId: string }) {
       return { dia_semana: row.dia_semana, hora_inicio: hhmm(row.hora_inicio), hora_fim: hhmm(row.hora_fim), possui_intervalo: Boolean(intervaloInicio && intervaloFim), intervalo_inicio: intervaloInicio, intervalo_fim: intervaloFim };
     }));
     setCommissionRules(current.commissionRules ?? []);
+    const settings = current.shopSettings as typeof current.shopSettings & { checkout_mode?: string | null; infinitepay_handle?: string | null };
+    setCheckoutMode(settings.checkout_mode === "infinitepay" ? "infinitepay" : "whatsapp");
+    setInfinitePayTag(settings.infinitepay_handle ?? "");
     const pix = current.payments.find((item) => isPix(item.name));
     setPixKey(pix?.pix_key ?? "");
     setPixBeneficiary(pix?.pix_beneficiary ?? "");
@@ -270,6 +278,23 @@ export function SetupWizard({ shopId }: { shopId: string }) {
     setPayment(emptyPayment); await refetch(); toast.success("Meio de pagamento cadastrado.");
   }
 
+  async function saveCheckout() {
+    const handle = infinitePayTag.trim().replace(/^\\$/, "").replace(/\\s/g, "");
+    if (checkoutMode === "infinitepay" && !handle) { toast.error("Informe sua InfiniteTag para ativar o checkout automático."); return; }
+    if (checkoutMode === "infinitepay" && !/^[a-zA-Z0-9._-]{2,60}$/.test(handle)) { toast.error("Confira sua InfiniteTag. Use o identificador da conta, sem o símbolo $."); return; }
+    setSavingCheckout(true);
+    try {
+      const values = { checkout_mode: checkoutMode, infinitepay_handle: handle || (current?.shopSettings as any)?.infinitepay_handle || null };
+      const { error } = await supabase.from("barbershops").update(values as never).eq("id", shopId);
+      if (error) throw error;
+      await refetch();
+      toast.success(checkoutMode === "infinitepay" ? "Checkout InfinitePay salvo com sucesso." : "Checkout WhatsApp salvo com sucesso.");
+    } catch (error) {
+      const details = error as { message?: string; details?: string; hint?: string };
+      toast.error([details?.message, details?.details, details?.hint].filter(Boolean).join(" — ") || "Não foi possível salvar a configuração.");
+    } finally { setSavingCheckout(false); }
+  }
+
   async function savePix() {
     const pix = current?.payments.find((item) => isPix(item.name));
     if (!pix) return;
@@ -319,7 +344,7 @@ export function SetupWizard({ shopId }: { shopId: string }) {
 
     {step === 4 && <section className="mt-8"><h3 className="text-xl">DIAS E HORÁRIOS DE ATENDIMENTO</h3><p className="mt-1 text-sm text-muted-foreground">Configure abertura e fechamento. O intervalo é opcional.</p><div className="mt-5 space-y-4">{days.map((day) => { const row = currentRows.find((item) => item.dia_semana === day)!; return <div key={day} className="rounded-lg border border-border bg-background/40 p-4"><div className="flex items-center justify-between"><h4 className="font-display text-sm tracking-widest">{DIAS[day]?.toUpperCase()}</h4><span className="text-xs text-primary">☑ Atende</span></div><div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-sm">Abre<input className={input + " mt-1"} type="time" value={row.hora_inicio} onChange={(e) => updateHour(day, "hora_inicio", e.target.value)} /></label><label className="text-sm">Fecha<input className={input + " mt-1"} type="time" value={row.hora_fim} onChange={(e) => updateHour(day, "hora_fim", e.target.value)} /></label></div><label className="mt-4 flex items-center gap-3 rounded-md border border-border p-3 text-sm"><input type="checkbox" checked={row.possui_intervalo} onChange={(e) => updateHour(day, "possui_intervalo", e.target.checked)} /> Possui intervalo</label>{row.possui_intervalo && <div className="mt-3 grid gap-3 sm:grid-cols-2"><label className="text-sm">Intervalo início<input className={input + " mt-1"} type="time" value={row.intervalo_inicio} onChange={(e) => updateHour(day, "intervalo_inicio", e.target.value)} /></label><label className="text-sm">Intervalo fim<input className={input + " mt-1"} type="time" value={row.intervalo_fim} onChange={(e) => updateHour(day, "intervalo_fim", e.target.value)} /></label></div>}{!validHourRow(row) && <p className="mt-3 flex items-center gap-2 text-xs text-primary"><AlertTriangle className="h-4 w-4" />Informe abertura e fechamento válidos.</p>}</div>; })}</div><div className="mt-5 flex gap-2"><button className={btnGhost} onClick={() => setStep(3)}><ChevronLeft className="mr-1 inline h-4 w-4" />Voltar</button><button className={btn} onClick={async () => { if (await saveDaysAndHours()) setStep(5); }}>Salvar e continuar <ChevronRight className="ml-1 inline h-4 w-4" /></button></div></section>}
 
-    {step === 5 && <section className="mt-8"><h3 className="text-xl">Meios de pagamento</h3><p className="mt-1 text-sm text-muted-foreground">Dinheiro, cartão de crédito, cartão de débito e Pix já vêm cadastrados como padrão. Você pode manter, desativar ou personalizar cada um.</p><div className="mt-5 grid gap-3 sm:grid-cols-3"><label className="text-sm">Nome<input className={input + " mt-1"} value={payment.name} onChange={(e) => setPayment({ ...payment, name: e.target.value })} placeholder="Ex.: Vale alimentação" /></label><label className="text-sm">Descrição (opcional)<input className={input + " mt-1"} value={payment.description} onChange={(e) => setPayment({ ...payment, description: e.target.value })} /></label><label className="text-sm">Ícone (opcional)<input className={input + " mt-1"} value={payment.icon} onChange={(e) => setPayment({ ...payment, icon: e.target.value })} placeholder="Ex.: 💳" /></label></div><div className="mt-4 flex flex-wrap gap-2"><button className={btn} onClick={editingPaymentId ? savePayment : addPayment}><Plus className="mr-2 inline h-4 w-4" />{editingPaymentId ? "Salvar pagamento" : "Cadastrar outro pagamento"}</button>{editingPaymentId && <button className={btnGhost} onClick={() => { setEditingPaymentId(null); setPayment(emptyPayment); }}>Cancelar</button>}<button className={btnGhost} onClick={() => setStep(4)}><ChevronLeft className="mr-1 inline h-4 w-4" />Voltar</button></div>
+    {step === 5 && <section className="mt-8"><h3 className="text-xl">Meios de pagamento</h3><p className="mt-1 text-sm text-muted-foreground">Dinheiro, cartão de crédito, cartão de débito e Pix já vêm cadastrados como padrão. Você pode manter, desativar ou personalizar cada um.</p><div className="mt-4 rounded-lg border border-border bg-background/40 p-3">  <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="text-sm font-semibold">Checkout dos agendamentos</h4><p className="text-xs text-muted-foreground">Escolha como o cliente concluirá o pagamento.</p></div><button type="button" className={btn} onClick={saveCheckout} disabled={savingCheckout}>{savingCheckout ? "SALVANDO..." : "SALVAR CHECKOUT"}</button></div>  <div className="mt-3 grid gap-2 sm:grid-cols-2">    <label className={"flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm " + (checkoutMode === "whatsapp" ? "border-primary bg-primary/5" : "border-border")}><input type="radio" name="setup-checkout-mode" checked={checkoutMode === "whatsapp"} onChange={() => setCheckoutMode("whatsapp")} /> <span><strong>WhatsApp</strong><span className="ml-1 text-xs text-muted-foreground">· confirmação manual</span></span></label>    <label className={"flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm " + (checkoutMode === "infinitepay" ? "border-primary bg-primary/5" : "border-border")}><input type="radio" name="setup-checkout-mode" checked={checkoutMode === "infinitepay"} onChange={() => setCheckoutMode("infinitepay")} /> <span><strong>InfinitePay</strong><span className="ml-1 text-xs text-muted-foreground">· automático</span></span></label>  </div>  {checkoutMode === "infinitepay" && <label className="mt-3 block text-sm">Sua InfiniteTag<div className="mt-1 flex items-center rounded-md border border-input bg-card"><span className="px-3 text-muted-foreground">$</span><input className="w-full bg-transparent px-2 py-2 text-sm outline-none" value={infinitePayTag} onChange={(e) => setInfinitePayTag(e.target.value.replace("$", "").replace(/\\s/g, ""))} placeholder="sua-infinite-tag" autoComplete="off" /></div></label>}</div><div className="mt-5 grid gap-3 sm:grid-cols-3"><label className="text-sm">Nome<input className={input + " mt-1"} value={payment.name} onChange={(e) => setPayment({ ...payment, name: e.target.value })} placeholder="Ex.: Vale alimentação" /></label><label className="text-sm">Descrição (opcional)<input className={input + " mt-1"} value={payment.description} onChange={(e) => setPayment({ ...payment, description: e.target.value })} /></label><label className="text-sm">Ícone (opcional)<input className={input + " mt-1"} value={payment.icon} onChange={(e) => setPayment({ ...payment, icon: e.target.value })} placeholder="Ex.: 💳" /></label></div><div className="mt-4 flex flex-wrap gap-2"><button className={btn} onClick={editingPaymentId ? savePayment : addPayment}><Plus className="mr-2 inline h-4 w-4" />{editingPaymentId ? "Salvar pagamento" : "Cadastrar outro pagamento"}</button>{editingPaymentId && <button className={btnGhost} onClick={() => { setEditingPaymentId(null); setPayment(emptyPayment); }}>Cancelar</button>}<button className={btnGhost} onClick={() => setStep(4)}><ChevronLeft className="mr-1 inline h-4 w-4" />Voltar</button></div>
       {current?.payments.find((item) => isPix(item.name)) && <div className="mt-6 rounded-lg border border-primary/30 bg-primary/5 p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h4 className="text-base font-semibold text-primary">Configurar chave Pix</h4><p className="mt-1 text-xs text-muted-foreground">Opcional. Se você preencher, o cliente poderá copiar a chave diretamente no seu Meu Link.</p></div><span className="rounded-full border border-primary/30 px-2 py-1 text-[10px] uppercase tracking-widest text-primary">PIX</span></div><div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-sm">Nome do beneficiário<input className={input + " mt-1"} placeholder="Ex.: João da Silva" value={pixBeneficiary} onChange={(e) => setPixBeneficiary(e.target.value)} /></label><label className="text-sm">Chave Pix<input className={input + " mt-1"} placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" value={pixKey} onChange={(e) => setPixKey(e.target.value)} /></label></div><div className="mt-4 flex flex-wrap items-center gap-2"><button className={btn} onClick={savePix}>Salvar dados do Pix</button>{pixKey && <button type="button" className={btnGhost} onClick={copyPix}><Copy className="mr-1 inline h-4 w-4" />Copiar chave</button>}</div></div>}
       <div className="mt-8"><p className="text-xs uppercase tracking-widest text-muted-foreground">Meios cadastrados</p><div className="mt-2 space-y-2">{(current?.payments ?? []).map((item) => <div key={item.id} className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm"><span>{item.name}{isPix(item.name) && item.pix_beneficiary ? ` · Beneficiário: ${item.pix_beneficiary}` : ""}</span><span className="flex gap-1"><button type="button" className="rounded p-1.5 text-muted-foreground hover:text-primary" onClick={() => { setEditingPaymentId(item.id); setPayment({ name: item.name, description: item.description ?? "", icon: item.icon ?? "" }); }} aria-label="Editar meio de pagamento"><Pencil className="h-4 w-4" /></button><button type="button" className="rounded p-1.5 text-muted-foreground hover:text-destructive" onClick={() => deletePayment(item.id)} aria-label="Excluir meio de pagamento"><Trash2 className="h-4 w-4" /></button></span></div>)}</div></div>
       <div className="mt-6 flex justify-end"><button className={btn} onClick={async () => { if (await saveDaysAndHours()) toast.success("Configuração salva."); }}>Finalizar <Check className="ml-1 inline h-4 w-4" /></button></div>
