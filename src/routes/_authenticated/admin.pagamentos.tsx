@@ -91,7 +91,7 @@ function Pagamentos() {
 
   async function salvarCheckout() {
     if (!shop) return;
-    const handle = infinitePayTag.trim().replace(/^\\$/, "").replace(/\\s/g, "");
+    const handle = infinitePayTag.trim().replace(/^\$/, "").replace(/\s/g, "");
     if (checkoutMode === "infinitepay" && !handle) { toast.error("Informe sua InfiniteTag para ativar o checkout automático."); return; }
     if (checkoutMode === "infinitepay" && !/^[a-zA-Z0-9._-]{2,60}$/.test(handle)) { toast.error("Confira sua InfiniteTag. Use o identificador da conta, sem o símbolo $."); return; }
     setSavingCheckout(true);
