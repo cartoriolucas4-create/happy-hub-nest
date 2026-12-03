@@ -133,7 +133,7 @@ function ProspeccaoPage(){
     setBusy(true);
     try{
       const current=demoByLead.get(lead.id);
-      if(current){const url=`https://agendocorte.com.br/${current.slug}`;window.open(url,"_blank","noopener,noreferrer");await navigator.clipboard.writeText(url).catch(()=>{});toast.success("Demonstração aberta. Link copiado.");return;}
+      if(current){const url=`https://agendocorte.com/${current.slug}`;window.open(url,"_blank","noopener,noreferrer");await navigator.clipboard.writeText(url).catch(()=>{});toast.success("Demonstração aberta. Link copiado.");return;}
       const base=lead.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"")||"barbearia";
       let slug=base;let suffix=2;
       for(let attempt=0;attempt<30;attempt++){
@@ -147,9 +147,9 @@ function ProspeccaoPage(){
       const demoData={services:[{name:"Corte masculino",duration:40,price:"R$ 45,00",description:"Corte personalizado com acabamento preciso."},{name:"Barba completa",duration:30,price:"R$ 35,00",description:"Modelagem e cuidado para a barba."},{name:"Corte + barba",duration:60,price:"R$ 70,00",description:"Uma experiência completa de cuidado."},{name:"Degradê / Fade",duration:45,price:"R$ 50,00",description:"Degradê com transição e acabamento detalhado."},{name:"Sobrancelha",duration:15,price:"R$ 15,00",description:"Design e alinhamento."}],team:["Carlos — Especialista em cortes","Rafael — Barbeiro profissional","Matheus — Especialista em barba"],bookingSimulation:true,address:lead.address||null,phone:lead.phone||null,whatsapp:lead.phone||null,instagram:lead.instagram_url||null,slogan:"Mais que um corte, uma marca de respeito.",about:`A ${lead.name} nasceu para transformar cortes de cabelo em experiências de estilo e confiança. Técnica, personalidade e atenção aos detalhes em cada atendimento.`,experience:"Mais que um corte, uma experiência pensada para valorizar sua personalidade."};
       const {data,error}=await (supabase as any).from("prospect_demo_sites").insert({lead_id:lead.id,slug,shop_name:lead.name,city:lead.city,state:lead.state,template:"premium",primary_color:"#C6AA77",secondary_color:"#171512",demo_data:demoData,expires_at:new Date(Date.now()+72*60*60*1000).toISOString()}).select("id,slug,expires_at").single();
       if(error)throw error;
-      await (supabase as any).from("prospect_activity").insert({lead_id:lead.id,chip_id:lead.assigned_chip_id,event_type:"demo_created",details:{slug:data.slug,expires_at:data.expires_at,url:`https://agendocorte.com.br/${data.slug}`}});
+      await (supabase as any).from("prospect_activity").insert({lead_id:lead.id,chip_id:lead.assigned_chip_id,event_type:"demo_created",details:{slug:data.slug,expires_at:data.expires_at,url:`https://agendocorte.com/${data.slug}`}});
       await (supabase as any).from("prospect_leads").update({status:"demo"}).eq("id",lead.id);
-      const url=`https://agendocorte.com.br/${data.slug}`;
+      const url=`https://agendocorte.com/${data.slug}`;
       await navigator.clipboard.writeText(url).catch(()=>{});
       refresh();toast.success("Site demonstrativo criado! Link copiado. Clique novamente no ícone dourado para visualizar.");
     }catch(e){toast.error(e instanceof Error?e.message:"Não foi possível gerar o site demonstrativo.");}
@@ -158,7 +158,7 @@ function ProspeccaoPage(){
   function openWhatsApp(lead:Lead){
     const phone=normalizePhone(lead.phone);if(phone.length<12)return toast.error("Telefone inválido.");
     const demo=demoByLead.get(lead.id);
-    const message=[lead.initial_message,demo?`Preparei uma demonstração personalizada do site de vocês. Veja aqui: https://agendocorte.com.br/${demo.slug}`:null].filter(Boolean).join("\n\n");
+    const message=[lead.initial_message,demo?`Preparei uma demonstração personalizada do site de vocês. Veja aqui: https://agendocorte.com/${demo.slug}`:null].filter(Boolean).join("\n\n");
     const url=`https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
     const w=window.open(url,"_blank","noopener,noreferrer");if(!w)toast.error("O navegador bloqueou a abertura. Autorize pop-ups para este site.");
     void (supabase as any).from("prospect_activity").insert({lead_id:lead.id,chip_id:lead.assigned_chip_id,event_type:"whatsapp_opened",details:{phone}}); 
@@ -169,7 +169,7 @@ function ProspeccaoPage(){
     if(!eligible.length){setBatchQueue([]);return toast.error("Não há contatos elegíveis na fila.");}
     const first=eligible.slice(0,batchSize);let opened=0;
     for(const lead of first){
-      const demo=demoByLead.get(lead.id);const message=[lead.initial_message,demo?`Preparei uma demonstração personalizada do site de vocês. Veja aqui: https://agendocorte.com.br/${demo.slug}`:null].filter(Boolean).join("\n\n");const url=`https://wa.me/${normalizePhone(lead.phone)}?text=${encodeURIComponent(message)}`;
+      const demo=demoByLead.get(lead.id);const message=[lead.initial_message,demo?`Preparei uma demonstração personalizada do site de vocês. Veja aqui: https://agendocorte.com/${demo.slug}`:null].filter(Boolean).join("\n\n");const url=`https://wa.me/${normalizePhone(lead.phone)}?text=${encodeURIComponent(message)}`;
       const w=window.open(url,"_blank");if(w)opened++;
       void (supabase as any).from("prospect_activity").insert({lead_id:lead.id,chip_id:lead.assigned_chip_id,event_type:"whatsapp_opened",details:{batch_size:first.length}});
     }
