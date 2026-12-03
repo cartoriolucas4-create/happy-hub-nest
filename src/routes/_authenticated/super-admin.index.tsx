@@ -20,7 +20,7 @@ type FinanceEntry = {
   amount: number; entry_date: string; due_date: string | null; status: "received" | "pending" | "paid" | "cancelled";
   payment_method: string | null; notes: string | null; created_at: string;
 };
-type SubscriptionOrder = { id: string; plan: string; amount_cents: number; status: string; paid_at: string; order_nsu: string | null };
+type SubscriptionOrder = { id: string; plan: string; amount_cents: number; status: string; paid_at: string | null; created_at: string; order_nsu: string | null };
 const todayLocal = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -75,7 +75,7 @@ function SuperDashboard() {
     queryFn: async () => {
       const [entriesRes, ordersRes] = await Promise.all([
         supabase.from("platform_finance_entries" as any).select("*").gte("entry_date",from).lte("entry_date",to).order("entry_date",{ascending:false}),
-        supabase.from("subscription_orders" as any).select("id,plan,amount_cents,status,paid_at,order_nsu").eq("status","paid").not("paid_at","is",null).gte("paid_at",from+"T00:00:00").lte("paid_at",to+"T23:59:59").order("paid_at",{ascending:false}),
+        supabase.from("subscription_orders" as any).select("id,plan,amount_cents,status,paid_at,created_at,order_nsu").in("status",["paid","pending"]).or(`and(status.eq.paid,paid_at.gte.${from}T00:00:00,paid_at.lte.${to}T23:59:59),and(status.eq.pending,created_at.gte.${from}T00:00:00,created_at.lte.${to}T23:59:59)`).order("created_at",{ascending:false}),
       ]);
       if (entriesRes.error) throw entriesRes.error;
       if (ordersRes.error) throw ordersRes.error;
@@ -85,9 +85,9 @@ function SuperDashboard() {
   const entries = financeData?.entries ?? [];
   const orders = financeData?.orders ?? [];
   const receivedIncome = entries.filter(e=>e.entry_type==="income"&&e.status==="received").reduce((s,e)=>s+Number(e.amount),0);
-  const subscriptionIncome = orders.reduce((s,o)=>s+Number(o.amount_cents||0)/100,0);
+  const subscriptionIncome = orders.filter(o=>o.status==="paid").reduce((s,o)=>s+Number(o.amount_cents||0)/100,0);\n  const pendingSubscriptionIncome = orders.filter(o=>o.status==="pending").reduce((s,o)=>s+Number(o.amount_cents||0)/100,0);
   const paidExpenses = entries.filter(e=>e.entry_type==="expense"&&e.status==="paid").reduce((s,e)=>s+Number(e.amount),0);
-  const pendingIncome = entries.filter(e=>e.entry_type==="income"&&e.status==="pending").reduce((s,e)=>s+Number(e.amount),0);
+  const pendingIncome = entries.filter(e=>e.entry_type==="income"&&e.status==="pending").reduce((s,e)=>s+Number(e.amount),0)+pendingSubscriptionIncome;
   const pendingExpenses = entries.filter(e=>e.entry_type==="expense"&&e.status==="pending").reduce((s,e)=>s+Number(e.amount),0);
   const overdue = entries.filter(e=>e.status==="pending"&&e.due_date&&e.due_date<todayLocal());
   const totalIncome = receivedIncome+subscriptionIncome;
@@ -198,7 +198,7 @@ function SuperDashboard() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 bg-slate-950/40 p-4"><div><h3 className="font-semibold">Movimentações do período</h3><p className="text-xs text-slate-500">Assinaturas confirmadas e lançamentos manuais.</p></div><span className="text-xs text-slate-400">{entries.length+orders.length} registro(s)</span></div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-slate-950/50 text-xs uppercase text-slate-400"><tr><th className="p-3">Data</th><th className="p-3">Descrição</th><th className="p-3">Categoria</th><th className="p-3">Status</th><th className="p-3 text-right">Valor</th><th className="p-3 text-right">Ação</th></tr></thead><tbody>
-                {orders.map(o=><tr key={"order-"+o.id} className="border-t border-slate-800"><td className="p-3">{new Date(o.paid_at).toLocaleDateString("pt-BR")}</td><td className="p-3">Assinatura {o.plan||"plataforma"}<p className="text-xs text-slate-500">{o.order_nsu||"Pagamento confirmado"}</p></td><td className="p-3">Assinaturas</td><td className="p-3"><span className="rounded-full bg-emerald-500/10 px-2 py-1 text-xs text-emerald-300">Recebido</span></td><td className="p-3 text-right font-medium text-emerald-300">{money(Number(o.amount_cents)/100)}</td><td className="p-3 text-right text-xs text-slate-500">Automático</td></tr>)}
+                {orders.map(o=><tr key={"order-"+o.id} className="border-t border-slate-800"><td className="p-3">{new Date(o.paid_at||o.created_at).toLocaleDateString("pt-BR")}</td><td className="p-3">Assinatura {o.plan||"plataforma"}<p className="text-xs text-slate-500">{o.order_nsu||"Pedido de assinatura"}</p></td><td className="p-3">Assinaturas</td><td className="p-3"><span className={o.status==="paid"?"rounded-full bg-emerald-500/10 px-2 py-1 text-xs text-emerald-300":"rounded-full bg-amber-500/10 px-2 py-1 text-xs text-amber-300"}>{o.status==="paid"?"Recebido":"Pendente"}</span></td><td className={o.status==="paid"?"p-3 text-right font-medium text-emerald-300":"p-3 text-right font-medium text-amber-300"}>{money(Number(o.amount_cents)/100)}</td><td className="p-3 text-right text-xs text-slate-500">Automático</td></tr>)}
                 {entries.map(e=><tr key={e.id} className="border-t border-slate-800"><td className="p-3">{dateBr(e.entry_date)}</td><td className="p-3">{e.description}{e.notes&&<p className="text-xs text-slate-500">{e.notes}</p>}</td><td className="p-3">{e.category}</td><td className="p-3"><span className={`rounded-full px-2 py-1 text-xs ${e.status==="pending"?"bg-amber-500/10 text-amber-300":e.status==="cancelled"?"bg-slate-700 text-slate-300": "bg-emerald-500/10 text-emerald-300"}`}>{e.status==="pending"?"Pendente":e.status==="cancelled"?"Cancelado":e.entry_type==="income"?"Recebido":"Pago"}</span></td><td className={`p-3 text-right font-medium ${e.entry_type==="income"?"text-emerald-300":"text-rose-300"}`}>{e.entry_type==="income"?"+":"−"} {money(Number(e.amount))}</td><td className="p-3 text-right"><div className="flex justify-end gap-2">{e.status==="pending"&&<button title={e.entry_type==="income"?"Marcar como recebido":"Marcar como pago"} onClick={()=>void settleEntry(e)} className="rounded p-1.5 text-emerald-300 hover:bg-emerald-500/10"><CheckCircle2 className="h-4 w-4"/></button>}<button title="Editar lançamento" onClick={()=>editEntry(e)} className="rounded p-1.5 text-sky-300 hover:bg-sky-500/10"><Pencil className="h-4 w-4"/></button></div></td></tr>)}
                 {entries.length+orders.length===0&&<tr><td colSpan={6} className="p-8 text-center text-slate-500">Nenhuma movimentação encontrada neste período. Cadastre uma receita ou despesa para começar.</td></tr>}
               </tbody></table>
