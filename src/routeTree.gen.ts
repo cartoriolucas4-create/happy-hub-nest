@@ -18,6 +18,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SlugIndexRouteImport } from './routes/$slug.index'
 import { Route as SlugAgendarRouteImport } from './routes/$slug.agendar'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as AuthenticatedAdminAfiliadosRouteImport } from './routes/_authenticated/admin.afiliados'
 import { Route as AuthenticatedAdminAgendaRouteImport } from './routes/_authenticated/admin.agenda'
 import { Route as AuthenticatedAdminAgendamentosRouteImport } from './routes/_authenticated/admin.agendamentos'
 import { Route as AuthenticatedAdminAssinaturaRouteImport } from './routes/_authenticated/admin.assinatura'
@@ -31,11 +32,12 @@ import { Route as AuthenticatedAdminCustosRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminGaleriaRouteImport } from './routes/_authenticated/admin.galeria'
 import { Route as AuthenticatedAdminMeuLinkRouteImport } from './routes/_authenticated/admin.meu-link'
 import { Route as AuthenticatedAdminPagamentosRouteImport } from './routes/_authenticated/admin.pagamentos'
+import { Route as AuthenticatedAdminProspeccaoRouteImport } from './routes/_authenticated/admin.prospeccao'
 import { Route as AuthenticatedAdminServicosRouteImport } from './routes/_authenticated/admin.servicos'
 import { Route as AuthenticatedAdminVendasExternasRouteImport } from './routes/_authenticated/admin.vendas-externas'
-import { Route as AuthenticatedAdminProspeccaoRouteImport } from './routes/_authenticated/admin.prospeccao'
 import { Route as AuthenticatedSuperAdminIndexRouteImport } from './routes/_authenticated/super-admin.index'
 import { Route as AuthenticatedSuperAdminAcessosRouteImport } from './routes/_authenticated/super-admin.acessos'
+import { Route as AuthenticatedSuperAdminBannersRouteImport } from './routes/_authenticated/super-admin.banners'
 import { Route as AuthenticatedSuperAdminHistoricoRouteImport } from './routes/_authenticated/super-admin.historico'
 import { Route as AuthenticatedSuperAdminWhatsappRouteImport } from './routes/_authenticated/super-admin.whatsapp'
 import { Route as BarbeariaSlugIndexRouteImport } from './routes/barbearia.$slug.index'
@@ -87,6 +89,12 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/admin/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdminAfiliadosRoute =
+  AuthenticatedAdminAfiliadosRouteImport.update({
+    id: '/admin/afiliados',
+    path: '/admin/afiliados',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminAgendaRoute =
   AuthenticatedAdminAgendaRouteImport.update({
     id: '/admin/agenda',
@@ -165,6 +173,12 @@ const AuthenticatedAdminPagamentosRoute =
     path: '/admin/pagamentos',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminProspeccaoRoute =
+  AuthenticatedAdminProspeccaoRouteImport.update({
+    id: '/admin/prospeccao',
+    path: '/admin/prospeccao',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminServicosRoute =
   AuthenticatedAdminServicosRouteImport.update({
     id: '/admin/servicos',
@@ -177,11 +191,6 @@ const AuthenticatedAdminVendasExternasRoute =
     path: '/admin/vendas-externas',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedAdminProspeccaoRoute = AuthenticatedAdminProspeccaoRouteImport.update({
-  id: '/admin/prospeccao',
-  path: '/admin/prospeccao',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedSuperAdminIndexRoute =
   AuthenticatedSuperAdminIndexRouteImport.update({
     id: '/super-admin/',
@@ -192,6 +201,12 @@ const AuthenticatedSuperAdminAcessosRoute =
   AuthenticatedSuperAdminAcessosRouteImport.update({
     id: '/super-admin/acessos',
     path: '/super-admin/acessos',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSuperAdminBannersRoute =
+  AuthenticatedSuperAdminBannersRouteImport.update({
+    id: '/super-admin/banners',
+    path: '/super-admin/banners',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedSuperAdminHistoricoRoute =
@@ -237,6 +252,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/$slug/agendar': typeof SlugAgendarRoute
   '/$slug/': typeof SlugIndexRoute
+  '/admin/afiliados': typeof AuthenticatedAdminAfiliadosRoute
   '/admin/agenda': typeof AuthenticatedAdminAgendaRoute
   '/admin/agendamentos': typeof AuthenticatedAdminAgendamentosRoute
   '/admin/assinatura': typeof AuthenticatedAdminAssinaturaRoute
@@ -250,10 +266,11 @@ export interface FileRoutesByFullPath {
   '/admin/galeria': typeof AuthenticatedAdminGaleriaRoute
   '/admin/meu-link': typeof AuthenticatedAdminMeuLinkRoute
   '/admin/pagamentos': typeof AuthenticatedAdminPagamentosRoute
+  '/admin/prospeccao': typeof AuthenticatedAdminProspeccaoRoute
   '/admin/servicos': typeof AuthenticatedAdminServicosRoute
   '/admin/vendas-externas': typeof AuthenticatedAdminVendasExternasRoute
-  '/admin/prospeccao': typeof AuthenticatedAdminProspeccaoRoute
   '/super-admin/acessos': typeof AuthenticatedSuperAdminAcessosRoute
+  '/super-admin/banners': typeof AuthenticatedSuperAdminBannersRoute
   '/super-admin/historico': typeof AuthenticatedSuperAdminHistoricoRoute
   '/super-admin/whatsapp': typeof AuthenticatedSuperAdminWhatsappRoute
   '/barbearia/$slug/agendar': typeof BarbeariaSlugAgendarRoute
@@ -271,6 +288,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/$slug/agendar': typeof SlugAgendarRoute
   '/$slug': typeof SlugIndexRoute
+  '/admin/afiliados': typeof AuthenticatedAdminAfiliadosRoute
   '/admin/agenda': typeof AuthenticatedAdminAgendaRoute
   '/admin/agendamentos': typeof AuthenticatedAdminAgendamentosRoute
   '/admin/assinatura': typeof AuthenticatedAdminAssinaturaRoute
@@ -284,10 +302,11 @@ export interface FileRoutesByTo {
   '/admin/galeria': typeof AuthenticatedAdminGaleriaRoute
   '/admin/meu-link': typeof AuthenticatedAdminMeuLinkRoute
   '/admin/pagamentos': typeof AuthenticatedAdminPagamentosRoute
+  '/admin/prospeccao': typeof AuthenticatedAdminProspeccaoRoute
   '/admin/servicos': typeof AuthenticatedAdminServicosRoute
   '/admin/vendas-externas': typeof AuthenticatedAdminVendasExternasRoute
-  '/admin/prospeccao': typeof AuthenticatedAdminProspeccaoRoute
   '/super-admin/acessos': typeof AuthenticatedSuperAdminAcessosRoute
+  '/super-admin/banners': typeof AuthenticatedSuperAdminBannersRoute
   '/super-admin/historico': typeof AuthenticatedSuperAdminHistoricoRoute
   '/super-admin/whatsapp': typeof AuthenticatedSuperAdminWhatsappRoute
   '/barbearia/$slug/agendar': typeof BarbeariaSlugAgendarRoute
@@ -307,6 +326,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/$slug/agendar': typeof SlugAgendarRoute
   '/$slug/': typeof SlugIndexRoute
+  '/_authenticated/admin/afiliados': typeof AuthenticatedAdminAfiliadosRoute
   '/_authenticated/admin/agenda': typeof AuthenticatedAdminAgendaRoute
   '/_authenticated/admin/agendamentos': typeof AuthenticatedAdminAgendamentosRoute
   '/_authenticated/admin/assinatura': typeof AuthenticatedAdminAssinaturaRoute
@@ -320,10 +340,11 @@ export interface FileRoutesById {
   '/_authenticated/admin/galeria': typeof AuthenticatedAdminGaleriaRoute
   '/_authenticated/admin/meu-link': typeof AuthenticatedAdminMeuLinkRoute
   '/_authenticated/admin/pagamentos': typeof AuthenticatedAdminPagamentosRoute
+  '/_authenticated/admin/prospeccao': typeof AuthenticatedAdminProspeccaoRoute
   '/_authenticated/admin/servicos': typeof AuthenticatedAdminServicosRoute
   '/_authenticated/admin/vendas-externas': typeof AuthenticatedAdminVendasExternasRoute
-  '/_authenticated/admin/prospeccao': typeof AuthenticatedAdminProspeccaoRoute
   '/_authenticated/super-admin/acessos': typeof AuthenticatedSuperAdminAcessosRoute
+  '/_authenticated/super-admin/banners': typeof AuthenticatedSuperAdminBannersRoute
   '/_authenticated/super-admin/historico': typeof AuthenticatedSuperAdminHistoricoRoute
   '/_authenticated/super-admin/whatsapp': typeof AuthenticatedSuperAdminWhatsappRoute
   '/barbearia/$slug/agendar': typeof BarbeariaSlugAgendarRoute
@@ -343,6 +364,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/$slug/agendar'
     | '/$slug/'
+    | '/admin/afiliados'
     | '/admin/agenda'
     | '/admin/agendamentos'
     | '/admin/assinatura'
@@ -356,11 +378,11 @@ export interface FileRouteTypes {
     | '/admin/galeria'
     | '/admin/meu-link'
     | '/admin/pagamentos'
+    | '/admin/prospeccao'
     | '/admin/servicos'
     | '/admin/vendas-externas'
-    | '/admin/prospeccao'
-    | '/admin/prospeccao'
     | '/super-admin/acessos'
+    | '/super-admin/banners'
     | '/super-admin/historico'
     | '/super-admin/whatsapp'
     | '/barbearia/$slug/agendar'
@@ -378,6 +400,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/$slug/agendar'
     | '/$slug'
+    | '/admin/afiliados'
     | '/admin/agenda'
     | '/admin/agendamentos'
     | '/admin/assinatura'
@@ -391,10 +414,11 @@ export interface FileRouteTypes {
     | '/admin/galeria'
     | '/admin/meu-link'
     | '/admin/pagamentos'
+    | '/admin/prospeccao'
     | '/admin/servicos'
     | '/admin/vendas-externas'
-    | '/admin/prospeccao'
     | '/super-admin/acessos'
+    | '/super-admin/banners'
     | '/super-admin/historico'
     | '/super-admin/whatsapp'
     | '/barbearia/$slug/agendar'
@@ -413,6 +437,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/$slug/agendar'
     | '/$slug/'
+    | '/_authenticated/admin/afiliados'
     | '/_authenticated/admin/agenda'
     | '/_authenticated/admin/agendamentos'
     | '/_authenticated/admin/assinatura'
@@ -426,10 +451,11 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/galeria'
     | '/_authenticated/admin/meu-link'
     | '/_authenticated/admin/pagamentos'
+    | '/_authenticated/admin/prospeccao'
     | '/_authenticated/admin/servicos'
     | '/_authenticated/admin/vendas-externas'
-    | '/_authenticated/admin/prospeccao'
     | '/_authenticated/super-admin/acessos'
+    | '/_authenticated/super-admin/banners'
     | '/_authenticated/super-admin/historico'
     | '/_authenticated/super-admin/whatsapp'
     | '/barbearia/$slug/agendar'
@@ -516,6 +542,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin/'
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/afiliados': {
+      id: '/_authenticated/admin/afiliados'
+      path: '/admin/afiliados'
+      fullPath: '/admin/afiliados'
+      preLoaderRoute: typeof AuthenticatedAdminAfiliadosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin/agenda': {
@@ -609,18 +642,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminPagamentosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/admin/servicos': {
-      id: '/_authenticated/admin/servicos'
-      path: '/admin/servicos'
-      fullPath: '/admin/servicos'
-      preLoaderRoute: typeof AuthenticatedAdminServicosRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/admin/prospeccao': {
       id: '/_authenticated/admin/prospeccao'
       path: '/admin/prospeccao'
       fullPath: '/admin/prospeccao'
       preLoaderRoute: typeof AuthenticatedAdminProspeccaoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/servicos': {
+      id: '/_authenticated/admin/servicos'
+      path: '/admin/servicos'
+      fullPath: '/admin/servicos'
+      preLoaderRoute: typeof AuthenticatedAdminServicosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin/vendas-externas': {
@@ -642,6 +675,13 @@ declare module '@tanstack/react-router' {
       path: '/super-admin/acessos'
       fullPath: '/super-admin/acessos'
       preLoaderRoute: typeof AuthenticatedSuperAdminAcessosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/super-admin/banners': {
+      id: '/_authenticated/super-admin/banners'
+      path: '/super-admin/banners'
+      fullPath: '/super-admin/banners'
+      preLoaderRoute: typeof AuthenticatedSuperAdminBannersRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/super-admin/historico': {
@@ -690,6 +730,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminAfiliadosRoute: typeof AuthenticatedAdminAfiliadosRoute
   AuthenticatedAdminAgendaRoute: typeof AuthenticatedAdminAgendaRoute
   AuthenticatedAdminAgendamentosRoute: typeof AuthenticatedAdminAgendamentosRoute
   AuthenticatedAdminAssinaturaRoute: typeof AuthenticatedAdminAssinaturaRoute
@@ -703,10 +744,11 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminGaleriaRoute: typeof AuthenticatedAdminGaleriaRoute
   AuthenticatedAdminMeuLinkRoute: typeof AuthenticatedAdminMeuLinkRoute
   AuthenticatedAdminPagamentosRoute: typeof AuthenticatedAdminPagamentosRoute
+  AuthenticatedAdminProspeccaoRoute: typeof AuthenticatedAdminProspeccaoRoute
   AuthenticatedAdminServicosRoute: typeof AuthenticatedAdminServicosRoute
   AuthenticatedAdminVendasExternasRoute: typeof AuthenticatedAdminVendasExternasRoute
-  AuthenticatedAdminProspeccaoRoute: typeof AuthenticatedAdminProspeccaoRoute
   AuthenticatedSuperAdminAcessosRoute: typeof AuthenticatedSuperAdminAcessosRoute
+  AuthenticatedSuperAdminBannersRoute: typeof AuthenticatedSuperAdminBannersRoute
   AuthenticatedSuperAdminHistoricoRoute: typeof AuthenticatedSuperAdminHistoricoRoute
   AuthenticatedSuperAdminWhatsappRoute: typeof AuthenticatedSuperAdminWhatsappRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
@@ -716,6 +758,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminAfiliadosRoute: AuthenticatedAdminAfiliadosRoute,
   AuthenticatedAdminAgendaRoute: AuthenticatedAdminAgendaRoute,
   AuthenticatedAdminAgendamentosRoute: AuthenticatedAdminAgendamentosRoute,
   AuthenticatedAdminAssinaturaRoute: AuthenticatedAdminAssinaturaRoute,
@@ -729,10 +772,11 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminGaleriaRoute: AuthenticatedAdminGaleriaRoute,
   AuthenticatedAdminMeuLinkRoute: AuthenticatedAdminMeuLinkRoute,
   AuthenticatedAdminPagamentosRoute: AuthenticatedAdminPagamentosRoute,
+  AuthenticatedAdminProspeccaoRoute: AuthenticatedAdminProspeccaoRoute,
   AuthenticatedAdminServicosRoute: AuthenticatedAdminServicosRoute,
   AuthenticatedAdminVendasExternasRoute: AuthenticatedAdminVendasExternasRoute,
-  AuthenticatedAdminProspeccaoRoute: AuthenticatedAdminProspeccaoRoute,
   AuthenticatedSuperAdminAcessosRoute: AuthenticatedSuperAdminAcessosRoute,
+  AuthenticatedSuperAdminBannersRoute: AuthenticatedSuperAdminBannersRoute,
   AuthenticatedSuperAdminHistoricoRoute: AuthenticatedSuperAdminHistoricoRoute,
   AuthenticatedSuperAdminWhatsappRoute: AuthenticatedSuperAdminWhatsappRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
