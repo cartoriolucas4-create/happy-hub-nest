@@ -13,8 +13,6 @@ export const Route = createFileRoute("/_authenticated/super-admin/banners")({
 });
 
 const BUCKET = "platform-ad-banners";
-const W = 1200;
-const H = 160;
 const MAX_BYTES = 50 * 1024 * 1024;
 type Banner = { id: string; title: string; media_type: "image" | "video" | "gif"; storage_path: string; whatsapp_phone: string; whatsapp_message: string; is_active: boolean; sort_order: number; created_at: string };
 function getDimensions(file: File): Promise<{ width: number; height: number }> {
@@ -42,6 +40,8 @@ function BannersAdmin() {
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [fileDimensions, setFileDimensions] = useState<{ width: number; height: number } | null>(null);
+  const [filePreview, setFilePreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const { data: banners = [], isLoading } = useQuery({
     queryKey: ["platform-ad-banners-admin"],
@@ -61,7 +61,7 @@ function BannersAdmin() {
     setSaving(true);
     try {
       const dims = await getDimensions(file);
-      if (dims.width !== W || dims.height !== H) throw new Error("Resolução incorreta. O arquivo precisa ter exatamente 1200 × 160 pixels.");
+      if (!dims.width || !dims.height) throw new Error("Não foi possível identificar as dimensões do arquivo.");
       const ext = file.name.split(".").pop()?.toLowerCase() || (file.type === "video/mp4" ? "mp4" : "jpg");
       const path = Date.now() + "-" + crypto.randomUUID() + "." + ext;
       const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false, cacheControl: "3600" });
@@ -72,7 +72,7 @@ function BannersAdmin() {
         await supabase.storage.from(BUCKET).remove([path]);
         throw error;
       }
-      setTitle(""); setPhone(""); setMessage(""); setFile(null);
+      setTitle(""); setPhone(""); setMessage(""); setFile(null); setFileDimensions(null); setFilePreview(null);
       const input = document.getElementById("ad-banner-file") as HTMLInputElement | null;
       if (input) input.value = "";
       await qc.invalidateQueries({ queryKey: ["platform-ad-banners-admin"] });
@@ -101,15 +101,15 @@ function BannersAdmin() {
       <section className="rounded-xl border border-slate-700 bg-[#101923] p-5 sm:p-7">
         <div className="flex items-center gap-3"><Megaphone className="h-6 w-6 text-sky-300"/><div><h2 className="text-xl">Cadastrar campanha</h2><p className="text-sm text-slate-400">Imagem, vídeo ou GIF clicável que abre o WhatsApp com uma mensagem específica.</p></div></div>
         <div className="mt-5 rounded-lg border border-sky-400/30 bg-sky-400/5 p-4">
-          <p className="text-sm font-semibold text-sky-200">RESOLUÇÃO EXATA ACEITA: 1200 × 160 PIXELS</p>
-          <p className="mt-1 text-xs text-slate-300">Proporção 7,5:1. O sistema só aceita arquivos exatamente nessa resolução, para manter o mesmo padrão em computador e celular. Formatos: JPG, PNG, WebP, GIF, MP4 e WebM. Tamanho máximo: 50 MB.</p>
-          <p className="mt-2 text-xs text-slate-400">No painel, a mídia será exibida em largura responsiva e até 156 px de altura no computador (120 px no celular).</p>
+          <p className="text-sm font-semibold text-sky-200">FORMATO RECOMENDADO: 1200 × 160 PIXELS (7,5:1)</p>
+          <p className="mt-1 text-xs text-slate-300">Você pode enviar imagens, vídeos ou GIFs em outras dimensões. O sistema identifica a proporção e exibe o arquivo inteiro, sem ampliar nem cortar. Formatos: JPG, PNG, WebP, GIF, MP4 e WebM. Tamanho máximo: 50 MB.</p>
+          <p className="mt-2 text-xs text-slate-400">Em telas menores, o banner reduz proporcionalmente e pode ganhar espaço vazio nas laterais ou acima/abaixo para preservar todo o conteúdo.</p>
         </div>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <label className="text-sm">Nome interno da campanha<input className={sInput+" mt-1"} value={title} onChange={e=>setTitle(e.target.value)} placeholder="Ex.: Vídeos profissionais"/></label>
           <label className="text-sm">WhatsApp de destino<input className={sInput+" mt-1"} value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Ex.: 5582999999999" inputMode="tel"/><span className="mt-1 block text-xs text-slate-400">Código do país + DDD + número, somente números ou com símbolos.</span></label>
           <label className="text-sm sm:col-span-2">Mensagem que será preenchida no WhatsApp<textarea className={sInput+" mt-1 min-h-24"} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Olá! Tenho interesse neste serviço..."/></label>
-          <label className="text-sm sm:col-span-2">Arquivo do banner<input id="ad-banner-file" className={sInput+" mt-1 file:mr-3 file:rounded file:border-0 file:bg-slate-700 file:px-3 file:py-2"} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" onChange={e=>setFile(e.target.files?.[0]??null)}/>{file && <span className="mt-1 block text-xs text-slate-400">{file.name} · {(file.size/1024/1024).toFixed(2)} MB</span>}</label>
+          <label className="text-sm sm:col-span-2">Arquivo do banner<input id="ad-banner-file" className={sInput+" mt-1 file:mr-3 file:rounded file:border-0 file:bg-slate-700 file:px-3 file:py-2"} type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" onChange={async e=>{const selected=e.target.files?.[0]??null;setFile(selected);setFileDimensions(null);setFilePreview(null);if(selected){try{const dims=await getDimensions(selected);setFileDimensions(dims);setFilePreview(URL.createObjectURL(selected));}catch(err){toast.error(err instanceof Error?err.message:"Não foi possível ler o arquivo.");}}}}/>{file && <><span className="mt-1 block text-xs text-slate-400">{file.name} · {(file.size/1024/1024).toFixed(2)} MB {fileDimensions?`· ${fileDimensions.width} × ${fileDimensions.height} px`:"· Lendo dimensões..."}</span>{fileDimensions && <span className="mt-1 block text-xs text-emerald-300">Arquivo aceito. Será exibido sem cortes.</span>}{filePreview && <div className="mt-3 overflow-hidden rounded-lg border border-slate-600 bg-black p-2"><p className="mb-2 text-xs text-slate-400">Pré-visualização (ajuste sem corte)</p>{file.type.startsWith("video/")?<video src={filePreview} controls muted className="mx-auto max-h-40 max-w-full object-contain"/>:<img src={filePreview} alt="Pré-visualização do banner" className="mx-auto max-h-40 max-w-full object-contain"/>}</div>}</>}</label>
         </div>
         <button className={sBtn+" mt-5"} onClick={save} disabled={saving}>{saving ? "ENVIANDO..." : "CADASTRAR BANNER"}</button>
       </section>
