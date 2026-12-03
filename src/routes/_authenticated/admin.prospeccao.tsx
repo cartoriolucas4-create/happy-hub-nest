@@ -133,7 +133,7 @@ function ProspeccaoPage(){
     setBusy(true);
     try{
       const current=demoByLead.get(lead.id);
-      if(current){const url=`https://agendocorte.com.br/${current.slug}`;await navigator.clipboard.writeText(url).catch(()=>{});window.open(url,"_blank","noopener,noreferrer");toast.success("Demonstração aberta. Link copiado.");return;}
+      if(current){const url=`https://agendocorte.com.br/${current.slug}`;window.open(url,"_blank","noopener,noreferrer");await navigator.clipboard.writeText(url).catch(()=>{});toast.success("Demonstração aberta. Link copiado.");return;}
       const base=lead.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"")||"barbearia";
       let slug=base;let suffix=2;
       for(let attempt=0;attempt<30;attempt++){
@@ -151,7 +151,7 @@ function ProspeccaoPage(){
       await (supabase as any).from("prospect_leads").update({status:"demo"}).eq("id",lead.id);
       const url=`https://agendocorte.com.br/${data.slug}`;
       await navigator.clipboard.writeText(url).catch(()=>{});
-      refresh();toast.success("Site demonstrativo criado! Link copiado para a área de transferência.");window.open(url,"_blank","noopener,noreferrer");
+      refresh();toast.success("Site demonstrativo criado! Link copiado. Clique novamente no ícone dourado para visualizar.");
     }catch(e){toast.error(e instanceof Error?e.message:"Não foi possível gerar o site demonstrativo.");}
     finally{setBusy(false);}
   }
