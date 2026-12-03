@@ -57,42 +57,21 @@ const demoScenes = [
 
 function ProductDemo() {
   const [scene, setScene] = useState(0);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const phoneRef = useRef<HTMLDivElement>(null);
-  const [videoReady, setVideoReady] = useState(false);
-  const [videoError, setVideoError] = useState(false);
-  const [muted, setMuted] = useState(true);
   useEffect(() => {
-    const node = phoneRef.current;
-    const video = videoRef.current;
-    if (!node || !video) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting && video.readyState >= 2) {
-        void video.play().catch(() => {});
-      } else {
-        video.pause();
-      }
-    }, { threshold: 0.3 });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  useEffect(() => {
-    if (videoReady) return;
     const delay = scene < 5 ? 3360 : 4800;
     const timer = window.setTimeout(() => setScene(current => (current + 1) % demoScenes.length), delay);
     return () => window.clearTimeout(timer);
-  }, [scene, videoReady]);
+  }, [scene]);
   const current = demoScenes[scene] ?? demoScenes[0]!;
   const manager = current.phase === "manager";
   return <div className="product-demo-wrap">
     <div className="product-demo-glow" />
-    <div ref={phoneRef} className="product-demo-phone">
+    <div className="product-demo-phone">
       <div className="product-demo-island" />
       <div className="product-demo-status"><span>9:41</span><span>●●●　▰</span></div>
       <div className="product-demo-screen" style={{ position: "relative" }}>
-        <video ref={videoRef} src="/minha-barbearia-demo.mp4" autoPlay muted={muted} loop playsInline controls preload="auto" onLoadedData={() => { setVideoError(false); setVideoReady(true); void videoRef.current?.play().catch(() => {}); }} onError={() => { setVideoReady(false); setVideoError(true); }} aria-label="Vídeo real de demonstração da Minha Barbearia" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", background: "#050505", zIndex: videoReady ? 2 : 0, opacity: videoReady ? 1 : 0 }} />
-        {!videoReady && !videoError && <div role="status" className="absolute inset-0 z-[1] grid place-items-center bg-[#050505] px-5 text-center text-sm text-white"><div><span className="mb-3 block text-2xl">▶</span><strong>Carregando vídeo demonstrativo…</strong><p className="mt-2 text-xs text-white/65">Aguarde enquanto o vídeo é carregado.</p></div></div>}
-        <div aria-label="Demonstração interativa da Minha Barbearia" style={{ display: !videoReady && videoError ? "block" : "none", position: "absolute", inset: 0, overflow: "hidden", zIndex: 3, background: "#050505" }}>
+        <div aria-label="Demonstração interativa da Minha Barbearia" style={{ position: "absolute", inset: 0, overflow: "hidden", zIndex: 3, background: "#050505" }}>
+
         <div key={scene} className="demo-touch-pointer" aria-hidden="true" style={{ left: `${[44,50,52,57,50,78,76,74,72,76][scene]}%`, top: `${[33,74,43,48,78,58,52,68,66,60][scene]}%` }} />
         {scene === 0 ? <div className="demo-whatsapp">
           <div className="demo-wa-header"><span className="demo-wa-back">‹</span><span className="demo-wa-avatar">MB</span><span className="min-w-0 flex-1"><b>Minha Barbearia</b><small>Perfil comercial</small></span><Video size={16}/><Phone size={15}/><MoreVertical size={16}/></div>
@@ -119,8 +98,8 @@ function ProductDemo() {
       </div>
     </div>
     <div className="product-demo-caption">
-      <div className="flex items-center justify-between gap-3"><span className="text-[10px] font-bold uppercase tracking-[.18em] text-primary">Uma jornada do agendamento à gestão</span><span className="text-[10px] text-muted-foreground">{videoReady ? "VÍDEO DEMONSTRATIVO" : videoError ? "DEMONSTRAÇÃO INTERATIVA" : "CARREGANDO VÍDEO"}</span></div>
-      <h3 className="mt-2 text-lg font-semibold">{videoReady ? "Conheça a Minha Barbearia" : videoError ? "Explore a plataforma em funcionamento" : "Carregando vídeo demonstrativo"}</h3><p className="mt-1 min-h-10 text-sm leading-6 text-muted-foreground">{videoReady ? "Veja como a plataforma facilita o agendamento e a gestão da sua barbearia." : videoError ? "O vídeo está temporariamente indisponível. Enquanto isso, veja a demonstração interativa das principais telas." : "O vídeo real está sendo carregado."}</p>
+      <div className="flex items-center justify-between gap-3"><span className="text-[10px] font-bold uppercase tracking-[.18em] text-primary">Uma jornada do agendamento à gestão</span><span className="text-[10px] text-muted-foreground">DEMONSTRAÇÃO INTERATIVA</span></div>
+      <h3 className="mt-2 text-lg font-semibold">Explore a Minha Barbearia em funcionamento</h3><p className="mt-1 min-h-10 text-sm leading-6 text-muted-foreground">Acompanhe a jornada do cliente, do agendamento ao painel de gestão, em uma demonstração animada das principais telas.</p>
     </div>
   </div>;
 }
