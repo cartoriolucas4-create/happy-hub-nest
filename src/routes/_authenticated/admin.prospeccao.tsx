@@ -139,7 +139,7 @@ function ProspeccaoPage(){
       for(let attempt=0;attempt<30;attempt++){
         const {data:shop}=await supabase.from("barbershops").select("id").eq("slug",slug).maybeSingle();
         const {data:demo}=await (supabase as any).from("prospect_demo_sites").select("id,expires_at").eq("slug",slug).maybeSingle();
-        if(demo?.expires_at&&new Date(demo.expires_at)<=new Date()){await (supabase as any).from("prospect_demo_sites").delete().eq("id",demo.id);}
+        if(demo?.expires_at&&new Date(demo.expires_at)<=new Date()){await (supabase as any).from("prospect_demo_sites").delete().eq("id",demo.id);break;}
         else if(!shop&&!demo)break;
         slug=`${base}${suffix++}`;
         if(attempt===29)throw new Error("Não foi possível reservar um endereço exclusivo para esta demonstração.");
@@ -158,7 +158,7 @@ function ProspeccaoPage(){
   function openWhatsApp(lead:Lead){
     const phone=normalizePhone(lead.phone);if(phone.length<12)return toast.error("Telefone inválido.");
     const demo=demoByLead.get(lead.id);
-    const message=[lead.initial_message,demo?`Preparei uma demonstração personalizada do site de vocês. Veja aqui: https://agendocorte.com.br/${demo.slug}`:null].filter(Boolean).join("\\n\\n");
+    const message=[lead.initial_message,demo?`Preparei uma demonstração personalizada do site de vocês. Veja aqui: https://agendocorte.com.br/${demo.slug}`:null].filter(Boolean).join("\n\n");
     const url=`https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
     const w=window.open(url,"_blank","noopener,noreferrer");if(!w)toast.error("O navegador bloqueou a abertura. Autorize pop-ups para este site.");
     void (supabase as any).from("prospect_activity").insert({lead_id:lead.id,chip_id:lead.assigned_chip_id,event_type:"whatsapp_opened",details:{phone}}); 
