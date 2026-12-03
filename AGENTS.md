@@ -14,6 +14,7 @@
 
 
 ## Mandatory customer-data protection
+- Dashboard banner scheduling and urgency use pure functions in `src/lib/dashboard-license.ts`; a shared response-anchored clock drives countdown and banners so rerenders cannot freeze server time or mix records.
 - Follow `DATA_PROTECTION_POLICY.md` for every task. Preserving every customer's production data is a hard requirement.
 - Never reset, replace, drop, truncate, bulk-delete, or point production at another Supabase project as part of ordinary work.
 - Never add destructive migrations or code paths that delete protected tenant/business data. The CI guard `scripts/check-data-safety.mjs` must remain enabled in both validation and deployment workflows.

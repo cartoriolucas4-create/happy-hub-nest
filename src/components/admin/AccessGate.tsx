@@ -1,7 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Clock, CreditCard, Lock, MessageCircle, ShieldCheck } from "lucide-react";
-import { dataHoraBr, formatarRestante, montarMensagemSuporte, serverOffset, useCountdown, useIsSuperAdmin, useLicense, useSupportIdentity, useSupportMessageTemplate, useSupportWhatsapp, whatsappSuporte, type Licenca, type SupportMessageData } from "@/lib/license";
+import { dataHoraBr, formatarRestante, montarMensagemSuporte, useIsSuperAdmin, useLicense, useSupportIdentity, useSupportMessageTemplate, useSupportWhatsapp, whatsappSuporte, type Licenca, type SupportMessageData } from "@/lib/license";
+import { licensePresentation } from "@/lib/dashboard-license";
+import { useLicenseClock } from "@/components/admin/useLicenseClock";
 import { useShop } from "@/lib/shop";
 
 function dadosSuporte(shop: any, identity: { nome?: string; email?: string; telefone?: string } | undefined): SupportMessageData {
@@ -17,25 +19,26 @@ function dadosSuporte(shop: any, identity: { nome?: string; email?: string; tele
 
 export function LicenseBanner() {
   const { data: licenca } = useLicense();
+  const now = useLicenseClock(licenca);
+  return <LicenseNotice license={licenca} now={now} />;
+}
+
+export function LicenseNotice({ license: licenca, now }: { license: Licenca | null | undefined; now: number }) {
   const { data: supportWhatsapp } = useSupportWhatsapp();
   const { data: supportTemplate } = useSupportMessageTemplate();
   const { data: shop } = useShop();
   const { data: identity } = useSupportIdentity();
-  const offset = serverOffset(licenca);
-  const ms = useCountdown(licenca?.expires_at, offset);
-
-  if (!licenca || licenca.status === "expired" || licenca.status === "blocked" || licenca.status === "suspended") return null;
-
-  const trial = licenca.status === "trial";
-  const urgente = trial && ms < 2 * 60 * 60 * 1000;
-  const aviso = !trial ? null : ms < 30 * 60 * 1000 ? "Seu período de teste termina em menos de 30 minutos." : ms < 2 * 60 * 60 * 1000 ? "Seu período de teste termina em menos de 2 horas." : "Entre em contato para continuar utilizando depois do teste.";
+  const { remainingMs, urgent: urgente, expired } = licensePresentation(licenca?.expires_at, now, licenca?.status);
+  const trial = licenca?.status === "trial";
+  const label = expired ? "PLANO VENCIDO" : urgente ? "PLANO PRÓXIMO DO VENCIMENTO" : trial ? "TESTE GRATUITO" : "ACESSO ATIVO";
+  const color = urgente ? "text-destructive" : remainingMs !== null ? "text-license-positive" : "text-muted-foreground";
   const mensagem = montarMensagemSuporte(supportTemplate, dadosSuporte(shop, identity));
 
   return (
-    <div className={`mb-8 flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4 ${urgente ? "border-destructive/40 bg-destructive/10" : trial ? "border-primary/40 bg-primary/10" : "border-emerald-500/30 bg-emerald-500/10"}`}>
+    <div role="status" className={`mb-8 flex flex-wrap items-center justify-between gap-4 rounded-lg border p-4 ${urgente ? "border-destructive/40 bg-destructive/10" : remainingMs !== null ? "border-license-positive/30 bg-license-positive/10" : "border-border bg-card"}`}>
       <div className="flex items-start gap-3">
-        {trial ? <Clock className="mt-0.5 h-5 w-5 text-primary" aria-hidden="true" /> : <ShieldCheck className="mt-0.5 h-5 w-5 text-emerald-400" aria-hidden="true" />}
-        <div><p className="font-display text-sm tracking-widest">{trial ? "TESTE GRATUITO" : "ACESSO ATIVO"}</p><p className="mt-1 text-sm text-muted-foreground">{trial ? "Seu acesso gratuito termina em " : "Seu acesso está ativo até "}<strong className="text-foreground">{trial ? formatarRestante(ms) : dataHoraBr(licenca.expires_at)}</strong>{!trial && <>{" · tempo restante "}<strong className="text-foreground">{formatarRestante(ms)}</strong></>}</p>{aviso && <p className="mt-1 text-xs text-muted-foreground">{aviso}</p>}</div>
+        {urgente || trial ? <Clock className={`mt-0.5 h-5 w-5 ${color}`} aria-hidden="true" /> : <ShieldCheck className={`mt-0.5 h-5 w-5 ${color}`} aria-hidden="true" />}
+        <div className="min-w-0"><p className={`font-display text-sm tracking-widest ${color}`}>{remainingMs === null && !expired ? "VALIDADE NÃO INFORMADA" : label}{shop?.plano && <span className="ml-2">· {shop.plano}</span>}</p><p className={`mt-1 text-sm ${color}`}>{remainingMs === null ? "Não há uma data de vencimento válida informada para este acesso." : <>{expired ? "Seu plano venceu em " : urgente ? "Seu plano está próximo de vencer em " : "Vencimento: "}<strong>{dataHoraBr(licenca?.expires_at)}</strong>{" · Tempo restante: "}<strong>{formatarRestante(remainingMs)}</strong></>}</p></div>
       </div>
       <a href={whatsappSuporte(mensagem, supportWhatsapp)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-md border border-border px-4 py-2 text-xs tracking-widest hover:border-primary hover:text-primary"><MessageCircle className="h-4 w-4" aria-hidden="true" /> FALAR COM A EQUIPE</a>
     </div>

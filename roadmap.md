@@ -1,5 +1,10 @@
 # Roadmap
 
+## Alternância de banners e validade do dashboard
+- [x] Usar licença atual, relógio estável, programação diária determinística e banners isolados.
+- [x] Validar limites de 30 dias, ausência de validade/banners e trocas sem modificar dados reais (12 testes e sete cenários mobile; conferência autenticada real).
+- [ ] Validação geral limpa: bloqueada por erros anteriores de definições de checkout e erro da página raiz; suíte anterior tem oito falhas fora deste ajuste. Sem publicação.
+
 ## Painel Geral exclusivo — nova solicitação
 - [ ] Auditar painel existente, autorização exclusiva, fontes reais de assinaturas InfinitePay e políticas.
 - [ ] Evoluir indicadores, clientes, licenças, assinaturas, relatórios e auditoria sem alterar pagamentos/clientes comuns.

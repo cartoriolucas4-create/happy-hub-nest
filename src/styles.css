@@ -28,6 +28,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-license-positive: var(--license-positive);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -73,6 +74,7 @@
   --accent: var(--default-accent-color);
   --accent-foreground: oklch(0.1 0 0);
   --destructive: oklch(0.55 0.19 25);
+  --license-positive: oklch(0.75 0.17 155);
   --destructive-foreground: oklch(0.96 0.01 90);
   --border: oklch(0.96 0.003 90 / 10%);
   --input: oklch(0.96 0.003 90 / 14%);

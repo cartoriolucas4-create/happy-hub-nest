@@ -131,9 +131,10 @@ export function montarMensagemSuporte(template: string | null | undefined, data:
   return texto.replace(/\{(id|slug|barbearia|nome|telefone|email)\}/gi, (_, chave: string) => valores[chave.toLowerCase()] ?? "");
 }
 
-export function serverOffset(licenca: Licenca | null | undefined) {
+export function serverOffset(licenca: Pick<Licenca, "server_now"> | null | undefined) {
   if (!licenca) return 0;
-  return new Date(licenca.server_now).getTime() - Date.now();
+  const timestamp = Date.parse(licenca.server_now);
+  return Number.isFinite(timestamp) ? timestamp - Date.now() : 0;
 }
 
 export function restanteMs(expiresAt: string, offset = 0) {

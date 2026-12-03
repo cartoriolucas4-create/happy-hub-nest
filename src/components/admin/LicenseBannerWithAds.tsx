@@ -1,14 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { LicenseBanner } from "@/components/admin/AccessGate";
+import { LicenseNotice } from "@/components/admin/AccessGate";
+import { useLicense } from "@/lib/license";
+import { selectDashboardBanner } from "@/lib/dashboard-license";
+import { useLicenseClock } from "@/components/admin/useLicenseClock";
 
 type AdBanner = { id: string; title: string; media_type: "image" | "video" | "gif"; storage_path: string; whatsapp_phone: string; whatsapp_message: string; sort_order: number };
 const BUCKET = "platform-ad-banners";
-const CYCLE_MS = 4 * 60 * 60 * 1000;
-const TIMER_MS = 60 * 60 * 1000;
 
 export function LicenseBannerWithAds() {
+  const { data: license, isPending: licenseLoading, isError: licenseError } = useLicense();
+  const now = useLicenseClock(license);
   const { data: banners = [], isLoading } = useQuery({
     queryKey: ["platform-ad-banners-active"],
     queryFn: async () => {
@@ -20,20 +22,16 @@ export function LicenseBannerWithAds() {
     refetchInterval: 30_000,
     refetchOnWindowFocus: true,
   });
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 30_000); return () => window.clearInterval(id); }, []);
-
-  if (isLoading || banners.length === 0) return <LicenseBanner />;
-  const phase = now % CYCLE_MS;
-  if (phase < TIMER_MS) return <LicenseBanner />;
-  const index = Math.floor((phase - TIMER_MS) / (20 * 60 * 1000)) % banners.length;
-  const banner = banners[index];
+  if (licenseLoading) return <p role="status" className="mb-8 text-sm text-muted-foreground">Carregando validade do plano...</p>;
+  if (licenseError) return <p role="alert" className="mb-8 text-sm text-destructive">Não foi possível consultar a validade do plano.</p>;
+  const banner = !isLoading && license ? selectDashboardBanner(banners, license.expires_at, now, license.status) : null;
+  if (!banner) return <LicenseNotice license={license} now={now} />;
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(banner.storage_path);
-  const href = "https://wa.me/" + banner.whatsapp_phone.replace(/\\D/g, "") + "?text=" + encodeURIComponent(banner.whatsapp_message);
+  const href = "https://wa.me/" + banner.whatsapp_phone.replace(/\D/g, "") + "?text=" + encodeURIComponent(banner.whatsapp_message);
   const mediaClass = "block h-auto w-full max-w-full object-contain";
 
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" aria-label={banner.title} className="mb-8 block w-full overflow-hidden rounded-lg border border-border bg-card transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+    <a key={`${banner.id}:${banner.storage_path}`} href={href} target="_blank" rel="noopener noreferrer" aria-label={banner.title} className="mb-8 block w-full overflow-hidden rounded-lg border border-border bg-card transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
       {banner.media_type === "video" ? <video src={data.publicUrl} autoPlay muted loop playsInline preload="metadata" className={mediaClass} /> : <img src={data.publicUrl} alt={banner.title} className={mediaClass} loading="lazy" />}
     </a>
   );
