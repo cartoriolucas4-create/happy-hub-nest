@@ -74,8 +74,8 @@ function SuperDashboard() {
     queryKey: ["sa-finance", from, to],
     queryFn: async () => {
       const [entriesRes, ordersRes] = await Promise.all([
-        supabase.from("platform_finance_entries").select("*").gte("entry_date",from).lte("entry_date",to).order("entry_date",{ascending:false}),
-        supabase.from("subscription_orders").select("id,plan,amount_cents,status,paid_at,order_nsu").eq("status","paid").not("paid_at","is",null).gte("paid_at",from+"T00:00:00").lte("paid_at",to+"T23:59:59").order("paid_at",{ascending:false}),
+        supabase.from("platform_finance_entries" as any).select("*").gte("entry_date",from).lte("entry_date",to).order("entry_date",{ascending:false}),
+        supabase.from("subscription_orders" as any).select("id,plan,amount_cents,status,paid_at,order_nsu").eq("status","paid").not("paid_at","is",null).gte("paid_at",from+"T00:00:00").lte("paid_at",to+"T23:59:59").order("paid_at",{ascending:false}),
       ]);
       if (entriesRes.error) throw entriesRes.error;
       if (ordersRes.error) throw ordersRes.error;
