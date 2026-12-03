@@ -34,15 +34,6 @@ FORMATO DE ENTREGA: primeiro apresente uma tabela legível com os dados e a just
 { "batch_name":"Prospecção Minha Barbearia", "generated_at":"ISO-8601", "leads":[{"name":"","phone":"","address":"","city":"","state":"","instagram_url":"","website_url":"","website_status":"has_website|not_found|confirmed_none","booking_status":"has_booking|not_found|confirmed_none","potential":"high|medium|low","research_notes":"","source_url":"","initial_message":""}] }
 Não inclua dados inventados nem use placeholders como se fossem dados reais. `;
 
-SOBRE O PRODUTO — explique de forma breve e correta: Minha Barbearia é um software de gestão completa para barbearias, que ajuda a organizar agendamentos e agenda, clientes e histórico, barbeiros, serviços e comissões, vendas, pagamentos e despesas. Também oferece um site/link personalizado para a barbearia divulgar seus serviços e receber agendamentos. Não prometa funcionalidades além dessas nem faça afirmações não verificadas sobre o negócio prospectado.
-
-MENSAGEM INICIAL: gere UMA mensagem curta (45–75 palavras), natural, profissional, cordial e consultiva, em português brasileiro. O remetente deve se apresentar como "João, gerente comercial da Minha Barbearia". Inclua uma frase simples explicando que a Minha Barbearia é um software de gestão completa para barbearias, com organização de agenda, clientes, equipe, serviços, vendas e um site personalizado para agendamentos. Termine com uma pergunta aberta sobre como o estabelecimento organiza sua gestão hoje ou se gostaria de conhecer a solução.
-
-REGRA CRÍTICA DE PERSONALIZAÇÃO: nunca diga "conheci a barbearia", "vi vocês na região", "percebi a equipe", "acompanho o trabalho", "notei que", "vi a presença de vocês" ou qualquer frase que sugira visita, contato prévio, observação pessoal ou conhecimento direto que não esteja comprovado por uma fonte consultada. Não invente elogios, equipe, localização específica, reputação, volume de clientes ou problemas de gestão. Só mencione um detalhe específico do estabelecimento quando ele estiver confirmado por fonte pública e registre a fonte. Na dúvida, use uma abertura neutra, sem fingir familiaridade. Não use o nome de uma pessoa como remetente diferente de João. Não apresente preços, planos ou descontos na primeira mensagem. Respeite pedidos de não contato e regras das plataformas.
-
-ENTREGUE primeiro uma tabela legível e depois um bloco JSON válido, sem comentários dentro do JSON, neste formato:
-{ "batch_name":"Prospecção Minha Barbearia", "generated_at":"ISO-8601", "leads":[{"name":"","phone":"","city":"","state":"","instagram_url":"","website_url":"","booking_status":"no_booking_found|has_booking|unknown","potential":"high|medium|low","research_notes":"","source_url":"","initial_message":""}] }
-Não inclua dados inventados nem use placeholders como se fossem dados reais.`;
 
 function extractPayload(raw:string):any {
   const fenced=[...raw.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)];
