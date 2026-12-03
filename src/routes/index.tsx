@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { createElement, useEffect, useRef, useState } from "react";
+import { createElement, useEffect, useState } from "react";
 import {
   ArrowRight, CalendarClock, CalendarDays, Check, ChevronRight, Clock3,
   CreditCard, DollarSign, Link2, Menu, Monitor, Scissors, Smartphone,
