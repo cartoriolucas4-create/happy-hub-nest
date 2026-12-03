@@ -169,7 +169,7 @@ function ProspeccaoPage(){
     if(!eligible.length){setBatchQueue([]);return toast.error("Não há contatos elegíveis na fila.");}
     const first=eligible.slice(0,batchSize);let opened=0;
     for(const lead of first){
-      const url=`https://wa.me/${normalizePhone(lead.phone)}?text=${encodeURIComponent(lead.initial_message??"")}`;
+      const demo=demoByLead.get(lead.id);const message=[lead.initial_message,demo?`Preparei uma demonstração personalizada do site de vocês. Veja aqui: https://agendocorte.com.br/${demo.slug}`:null].filter(Boolean).join("\n\n");const url=`https://wa.me/${normalizePhone(lead.phone)}?text=${encodeURIComponent(message)}`;
       const w=window.open(url,"_blank");if(w)opened++;
       void (supabase as any).from("prospect_activity").insert({lead_id:lead.id,chip_id:lead.assigned_chip_id,event_type:"whatsapp_opened",details:{batch_size:first.length}});
     }
