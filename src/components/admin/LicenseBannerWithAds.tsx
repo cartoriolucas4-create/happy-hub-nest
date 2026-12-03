@@ -29,10 +29,12 @@ export function LicenseBannerWithAds() {
   const index = Math.floor((phase - TIMER_MS) / (20 * 60 * 1000)) % banners.length;
   const banner = banners[index];
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(banner.storage_path);
-  const href = "https://wa.me/" + banner.whatsapp_phone.replace(/\D/g, "") + "?text=" + encodeURIComponent(banner.whatsapp_message);
+  const href = "https://wa.me/" + banner.whatsapp_phone.replace(/\\D/g, "") + "?text=" + encodeURIComponent(banner.whatsapp_message);
+  const mediaClass = "block h-auto w-full max-w-full object-contain";
+
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" aria-label={banner.title} className="mb-8 block w-full overflow-hidden rounded-lg border border-border bg-card transition hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-      {banner.media_type === "video" ? <video src={data.publicUrl} autoPlay muted loop playsInline preload="metadata" className="h-[156px] w-full object-cover sm:h-[156px] max-sm:h-[120px]" /> : <img src={data.publicUrl} alt={banner.title} className="h-[156px] w-full object-cover sm:h-[156px] max-sm:h-[120px]" loading="lazy" />}
+      {banner.media_type === "video" ? <video src={data.publicUrl} autoPlay muted loop playsInline preload="metadata" className={mediaClass} /> : <img src={data.publicUrl} alt={banner.title} className={mediaClass} loading="lazy" />}
     </a>
   );
 }
