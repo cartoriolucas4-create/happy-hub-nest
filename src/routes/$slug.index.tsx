@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { MapPin, Phone, Instagram, Facebook, Clock, Navigation, Globe, Scissors, MessageCircle, ChevronRight, Sparkles, Package } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -41,6 +41,9 @@ function PaginaPublica() {
   const { data, isLoading, error } = useQuery({
     queryKey: ["public-shop", slug],
     queryFn: async () => {
+      const demoResult = await (supabase as any).from("prospect_demo_sites").select("*").eq("slug", slug).gt("expires_at", new Date().toISOString()).maybeSingle();
+      if (demoResult.error) throw demoResult.error;
+      if (demoResult.data) return { isDemo: true, demo: demoResult.data };
       const shop = await supabase.from("barbershops").select("id, nome, slug, logo_url, cover_url, telefone, whatsapp, endereco, cidade, estado, instagram, facebook, descricao, cor_primaria, cor_secundaria, numero, complemento, bairro, cep, site_url, mensagem_whatsapp, slogan, sobre_experiencia, checkout_mode").eq("slug", slug).maybeSingle();
       if (shop.error) throw shop.error;
       if (!shop.data) return null;
@@ -53,12 +56,13 @@ function PaginaPublica() {
       ]);
       const productRows = products.data ?? [];
       const productsWithImages = await Promise.all(productRows.map(async (p: any) => ({ ...p, image_url: await mediaUrl(p.image_path) })));
-      return { shop: shop.data, services: services.data ?? [], barbers: barbers.data ?? [], products: productsWithImages, hours: hours.data ?? [], logo, cover, galeria };
+      return { isDemo: false, shop: shop.data, services: services.data ?? [], barbers: barbers.data ?? [], products: productsWithImages, hours: hours.data ?? [], logo, cover, galeria };
     },
   });
   if (isLoading) return <Aviso texto="Carregando..." />;
   if (error) return <Aviso texto="Não foi possível carregar esta barbearia." />;
-  if (!data) return <Aviso texto="Barbearia não encontrada." />;
+  if (!data) return <Aviso texto="Barbearia não encontrada ou demonstração expirada." />;
+  if (data.isDemo) return <PaginaDemo demo={data.demo} />;
   const { shop, services, barbers, products, hours, logo, cover, galeria } = data;
   const linha1 = enderecoLinha1(shop); const linha2 = enderecoLinha2(shop); const maps = mapsLink(shop);
   const mensagemEquipe = `Olá! Gostaria de falar com a equipe da ${shop.nome}. Vim pelo link de agendamento e gostaria de tirar uma dúvida.`;
@@ -92,4 +96,23 @@ function PaginaPublica() {
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-primary/20 bg-background/90 p-3 backdrop-blur-xl sm:inset-x-auto sm:bottom-8 sm:left-8 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none"><Link to="/$slug/agendar" params={{ slug }} className="barber-animated-border flex items-center justify-center gap-2 bg-primary px-8 py-4 text-[0.7rem] uppercase tracking-[0.32em] text-primary-foreground shadow-[0_10px_40px_rgba(0,0,0,0.5)] transition hover:brightness-110 sm:border sm:border-primary">Agendar horário <ChevronRight className="h-4 w-4" aria-hidden="true" /></Link></div>
     <WhatsAppFloat shop={shop} /><div className="h-20 sm:h-0" />
   </div>;
+}
+
+function PaginaDemo({ demo }: { demo: any }) {
+  const info = demo.demo_data ?? {};
+  const services = Array.isArray(info.services) ? info.services : [];
+  const team = Array.isArray(info.team) ? info.team : [];
+  const gallery = Array.isArray(info.gallery) ? info.gallery : [];
+  const [selected, setSelected] = useState<string | null>(null);
+  const expires = new Date(demo.expires_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+  return <main className="min-h-screen bg-[#0b0b0b] text-[#f2f2ef]">
+    <div className="sticky top-0 z-50 border-b border-amber-300/20 bg-black/95 px-4 py-2 text-center text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-200">Site demonstrativo · informações e agendamentos ilustrativos</div>
+    <header className="flex items-center justify-between border-b border-white/10 px-6 py-5 sm:px-12"><div className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-full border border-amber-300/50 text-lg text-amber-200">✂</span><strong className="font-serif-display text-xl">{demo.shop_name}</strong></div><a href="#agendar" className="border border-amber-200/60 px-5 py-3 text-xs uppercase tracking-widest text-amber-100">Agendar</a></header>
+    <section className="relative flex min-h-[72vh] items-end overflow-hidden bg-gradient-to-br from-[#27211b] via-[#111] to-black px-6 pb-16 pt-28 sm:px-14"><div className="absolute inset-0 opacity-20" style={{backgroundImage:"radial-gradient(circle at 75% 25%, #C6AA77 0, transparent 35%)"}}/><div className="relative max-w-3xl"><p className="text-xs uppercase tracking-[0.35em] text-amber-200">Barbearia · Estilo e personalidade</p><h1 className="mt-6 font-serif-display text-5xl leading-none sm:text-7xl">{demo.shop_name}</h1><p className="mt-6 max-w-xl text-lg text-white/65">Precisão em cada detalhe. Uma experiência pensada para valorizar seu estilo.</p><a href="#servicos" className="mt-9 inline-flex border border-amber-200 bg-amber-200 px-8 py-4 text-xs uppercase tracking-widest text-black">Conhecer serviços</a><p className="mt-8 text-sm text-white/50">{[demo.city,demo.state].filter(Boolean).join(" · ")}</p></div></section>
+    <section id="servicos" className="px-6 py-20 sm:px-14"><p className="text-xs uppercase tracking-[0.3em] text-amber-200">Experiência</p><h2 className="mt-3 font-serif-display text-4xl">Serviços em destaque</h2><div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{services.map((x:any)=><article key={x.name} className="border border-white/10 bg-white/[0.03] p-6"><h3 className="font-serif-display text-2xl">{x.name}</h3><p className="mt-3 text-sm text-white/50">{x.duration} minutos · valor ilustrativo</p><p className="mt-5 text-2xl text-amber-200">{x.price}</p></article>)}</div></section>
+    <section className="border-y border-white/10 bg-[#141210] px-6 py-20 sm:px-14"><p className="text-xs uppercase tracking-[0.3em] text-amber-200">Profissionais</p><h2 className="mt-3 font-serif-display text-4xl">Nossa equipe</h2><div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{team.map((x:string)=><article key={x} className="border border-white/10 p-6"><div className="mb-5 flex h-24 w-24 items-center justify-center rounded-full border border-amber-200/40 bg-black text-3xl text-amber-200">✂</div><h3 className="font-serif-display text-2xl">{x}</h3><p className="mt-2 text-sm text-white/50">Especialista em cortes e acabamento</p></article>)}</div></section>
+    <section className="px-6 py-20 sm:px-14"><p className="text-xs uppercase tracking-[0.3em] text-amber-200">Galeria</p><h2 className="mt-3 font-serif-display text-4xl">Nosso trabalho</h2><div className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-4">{gallery.map((x:string,i:number)=><div key={i} className="flex aspect-[4/5] items-end bg-gradient-to-br from-[#3c3024] via-[#171411] to-black p-4 text-xs uppercase tracking-widest text-amber-100/70">Estilo · {i+1}</div>)}</div></section>
+    <section id="agendar" className="border-t border-white/10 bg-[#141210] px-6 py-20 text-center sm:px-14"><p className="text-xs uppercase tracking-[0.3em] text-amber-200">Agendamento demonstrativo</p><h2 className="mt-3 font-serif-display text-4xl">Escolha seu serviço</h2><p className="mx-auto mt-4 max-w-xl text-sm text-white/55">Experimente a jornada de agendamento. Nenhum horário real será reservado nesta demonstração.</p><div className="mx-auto mt-8 flex max-w-xl flex-col gap-3">{services.map((x:any)=><button key={x.name} onClick={()=>setSelected(x.name)} className={`border px-5 py-4 text-left transition ${selected===x.name?"border-amber-200 bg-amber-200/10":"border-white/15 hover:border-amber-200/60"}`}><span className="flex justify-between gap-4"><strong>{x.name}</strong><span className="text-amber-200">{x.price}</span></span></button>)}</div>{selected&&<div className="mx-auto mt-5 max-w-xl border border-amber-200/30 p-4 text-sm text-amber-100">Você selecionou {selected}. Esta é uma simulação; nenhum agendamento foi registrado.</div>}</section>
+    <footer className="border-t border-white/10 px-6 py-10 text-center text-xs text-white/40"><strong>{demo.shop_name}</strong><p className="mt-2">Site demonstrativo criado pela Minha Barbearia</p><p className="mt-2">Demonstração disponível até {expires}</p></footer>
+  </main>;
 }
