@@ -85,7 +85,8 @@ function SuperDashboard() {
   const entries = financeData?.entries ?? [];
   const orders = financeData?.orders ?? [];
   const receivedIncome = entries.filter(e=>e.entry_type==="income"&&e.status==="received").reduce((s,e)=>s+Number(e.amount),0);
-  const subscriptionIncome = orders.filter(o=>o.status==="paid").reduce((s,o)=>s+Number(o.amount_cents||0)/100,0);\n  const pendingSubscriptionIncome = orders.filter(o=>o.status==="pending").reduce((s,o)=>s+Number(o.amount_cents||0)/100,0);
+  const subscriptionIncome = orders.filter(o=>o.status==="paid").reduce((s,o)=>s+Number(o.amount_cents||0)/100,0);
+  const pendingSubscriptionIncome = orders.filter(o=>o.status==="pending").reduce((s,o)=>s+Number(o.amount_cents||0)/100,0);
   const paidExpenses = entries.filter(e=>e.entry_type==="expense"&&e.status==="paid").reduce((s,e)=>s+Number(e.amount),0);
   const pendingIncome = entries.filter(e=>e.entry_type==="income"&&e.status==="pending").reduce((s,e)=>s+Number(e.amount),0)+pendingSubscriptionIncome;
   const pendingExpenses = entries.filter(e=>e.entry_type==="expense"&&e.status==="pending").reduce((s,e)=>s+Number(e.amount),0);
