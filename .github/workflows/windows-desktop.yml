@@ -1,0 +1,29 @@
+name: Build Cozy Connections for Windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build Windows installer
+        run: npm run desktop:dist
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: CozyConnections-Windows-Installer
+          path: release/CozyConnections-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 30
