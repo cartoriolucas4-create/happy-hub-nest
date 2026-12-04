@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { getAuthenticatedArea, homeForArea } from "@/lib/auth-area";
+import { PlatformAnnouncementCenter } from "@/components/announcements/PlatformAnnouncementCenter";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -23,5 +24,5 @@ export const Route = createFileRoute("/_authenticated")({
     }
     return session;
   },
-  component: () => <Outlet />,
+  component: () => <><Outlet /><PlatformAnnouncementCenter /></>,
 });
