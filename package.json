@@ -16,7 +16,8 @@
   "overrides": {
     "rolldown": "1.2.1",
     "@tanstack/start-server-core": "1.169.39",
-    "@babel/helper-string-parser": "7.27.1"
+    "@babel/helper-string-parser": "7.27.1",
+    "@radix-ui/env-check": "0.0.1"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -109,9 +110,7 @@
       "target": [
         {
           "target": "nsis",
-          "arch": [
-            "x64"
-          ]
+          "arch": ["x64"]
         }
       ],
       "icon": "public/favicon.ico"
