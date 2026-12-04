@@ -13,18 +13,41 @@ import {
   MessageCircle,
   Megaphone,
   Target,
+  Settings,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsSuperAdmin } from "@/lib/license";
 
 const MENU = [
-  { to: "/super-admin", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/super-admin/clientes", label: "Clientes", icon: Users },
-  { to: "/super-admin/acessos", label: "Acessos expirando", icon: KeyRound },
-  { to: "/super-admin/historico", label: "Histórico", icon: History },
-  { to: "/super-admin/whatsapp", label: "WhatsApp da equipe", icon: MessageCircle },
-  { to: "/super-admin/banners", label: "Publicidade e banners", icon: Megaphone },
-  { to: "/admin/prospeccao", label: "Prospecção Geral", icon: Target },
+  { kind: "link", to: "/super-admin", label: "Dashboard", icon: LayoutDashboard },
+  {
+    kind: "group",
+    label: "Clientes",
+    icon: Users,
+    items: [
+      { to: "/super-admin/clientes", label: "Clientes cadastrados" },
+      { to: "/super-admin/historico", label: "Histórico" },
+    ],
+  },
+  { kind: "link", to: "/super-admin/acessos", label: "Controle de acessos", icon: KeyRound },
+  {
+    kind: "group",
+    label: "Marketing e comunicação",
+    icon: Megaphone,
+    items: [
+      { to: "/super-admin/whatsapp", label: "WhatsApp da equipe" },
+      { to: "/super-admin/banners", label: "Publicidade e banners" },
+      { to: "/admin/prospeccao", label: "Prospecção geral" },
+    ],
+  },
+  {
+    kind: "group",
+    label: "Configurações",
+    icon: Settings,
+    items: [{ to: "/super-admin/configuracoes", label: "Teste grátis" }],
+  },
 ] as const;
 
 export function SuperShell({
@@ -39,6 +62,11 @@ export function SuperShell({
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({
+    Clientes: true,
+    "Marketing e comunicação": true,
+    Configurações: true,
+  });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -51,18 +79,54 @@ export function SuperShell({
     navigate({ to: "/login", replace: true });
   }
 
+  const active = (to: string) =>
+    to === "/super-admin"
+      ? pathname === to
+      : pathname === to || pathname.startsWith(to + "/");
+
   const nav = (
     <nav className="flex flex-col gap-1">
-      {MENU.map((m) => {
-        const active = m.to === "/super-admin" ? pathname === "/super-admin" : pathname === m.to || pathname.startsWith(`${m.to}/`);
-        return (
-          <Link key={m.to} to={m.to} onClick={() => setOpen(false)} className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors ${active ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>
-            <m.icon className="h-4 w-4" aria-hidden="true" />
-            {m.label}
+      {MENU.map((section) =>
+        section.kind === "link" ? (
+          <Link
+            key={section.to}
+            to={section.to}
+            onClick={() => setOpen(false)}
+            className={"flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors " + (active(section.to) ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground")}
+          >
+            <section.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {section.label}
           </Link>
-        );
-      })}
-      <button onClick={sair} className="mt-2 flex items-center gap-3 rounded-md px-3 py-2.5 text-sm text-muted-foreground hover:bg-secondary hover:text-destructive">
+        ) : (
+          <div key={section.label} className="mt-2">
+            <button
+              type="button"
+              onClick={() => setExpanded((current) => ({ ...current, [section.label]: !current[section.label] }))}
+              aria-expanded={!!expanded[section.label]}
+              className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm font-semibold text-slate-200 transition-colors hover:bg-secondary"
+            >
+              <section.icon className="h-4 w-4 shrink-0 text-sky-300" aria-hidden="true" />
+              <span className="min-w-0 flex-1">{section.label}</span>
+              {expanded[section.label] ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+            </button>
+            {expanded[section.label] && (
+              <div className="ml-5 mt-1 flex flex-col gap-1 border-l border-slate-700 pl-3">
+                {section.items.map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setOpen(false)}
+                    className={"rounded-md px-3 py-2 text-sm transition-colors " + (active(item.to) ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground")}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        ),
+      )}
+      <button onClick={sair} className="mt-3 flex items-center gap-3 rounded-md px-3 py-2.5 text-sm text-muted-foreground hover:bg-secondary hover:text-destructive">
         <LogOut className="h-4 w-4" aria-hidden="true" /> Sair
       </button>
     </nav>
@@ -81,7 +145,7 @@ export function SuperShell({
       </header>
 
       {open && (
-        <div className="fixed inset-0 z-50 bg-[#101923]/95 p-4 lg:hidden">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-[#101923]/95 p-4 lg:hidden">
           <div className="flex items-center justify-between px-3"><span className="font-display text-lg tracking-[0.2em]">MENU</span><button onClick={() => setOpen(false)} aria-label="Fechar menu"><X className="h-6 w-6" /></button></div>
           <div className="mt-6">{nav}</div>
         </div>

@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SuperShell, sBtn, sBtnGhost, sInput } from "@/components/superadmin/SuperShell";
 import { EditarBarbearia, EditarContato } from "@/components/superadmin/EditarCliente";
 import { ControlePrazoAcesso } from "@/components/superadmin/ControlePrazoAcesso";
+import { ConfigurarTesteCliente } from "@/components/superadmin/ConfigurarTesteCliente";
 import { dataBr, dataHoraBr, type LicenseStatus } from "@/lib/license";
 
 export const Route = createFileRoute("/_authenticated/super-admin/clientes/$id")({
@@ -165,6 +166,17 @@ function ClienteDetalhe() {
           />
 
           <EditarBarbearia userId={id} onSaved={recarregar} />
+          <ConfigurarTesteCliente
+            cliente={{
+              user_id: cliente.user_id,
+              nome: cliente.nome,
+              access_type: cliente.access_type,
+              status: cliente.status as LicenseStatus,
+              trial_started_at: cliente.trial_started_at,
+              vencimento: cliente.vencimento,
+            }}
+            onChanged={recarregar}
+          />
 
           <ControlePrazoAcesso
             cliente={{
