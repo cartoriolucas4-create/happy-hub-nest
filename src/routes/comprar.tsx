@@ -41,7 +41,7 @@ function ComprarPage() {
     let active = true;
     void (async () => {
       try {
-        const { data, error } = await supabase.rpc("get_public_subscription_plans");
+        const { data, error } = await (supabase as any).rpc("get_public_subscription_plans");
         if (error) throw error;
         const rows = Array.isArray(data) ? data : [];
         const next = { ...FALLBACK_PLANS };
