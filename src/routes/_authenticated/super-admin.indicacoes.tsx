@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Gift, Users, Store, BadgeCheck, RotateCcw, Search, TrendingUp, Wallet, CalendarClock } from "lucide-react";
+import { Gift, Users, BadgeCheck, Search, Wallet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SuperShell, sInput } from "@/components/superadmin/SuperShell";
 import { dataHoraBr } from "@/lib/license";
