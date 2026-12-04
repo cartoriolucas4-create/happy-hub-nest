@@ -42,7 +42,10 @@ const MENU = [
     kind: "group",
     label: "Configurações",
     icon: Settings,
-    items: [{ to: "/super-admin/configuracoes", label: "Teste grátis" }],
+    items: [
+      { to: "/super-admin/configuracoes", label: "Central de configurações" },
+      { to: "/super-admin/indicacoes", label: "Controle de indicações" },
+    ],
   },
 ] as const;
 
