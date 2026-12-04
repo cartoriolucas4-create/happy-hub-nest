@@ -74,6 +74,14 @@ function Configuracoes() {
       return data as ControlSettings;
     },
   });
+  const { data: affiliateProgramSettings } = useQuery<{ enabled: boolean }>({
+    queryKey: ["sa-affiliate-program-settings"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("affiliate_program_settings").select("enabled").eq("id", "default").single();
+      if (error) throw error;
+      return data as { enabled: boolean };
+    },
+  });
   const { data: trialHistory = [], isLoading: trialHistoryLoading } = useQuery<SettingHistory[]>({
     queryKey: ["sa-trial-settings-history"],
     queryFn: async () => {
@@ -113,6 +121,9 @@ function Configuracoes() {
     setDuration(hours % 24 === 0 ? hours / 24 : hours);
     setUnit(hours % 24 === 0 ? "days" : "hours");
   }, [trialSettings]);
+  useEffect(() => {
+    if (affiliateProgramSettings) setAffiliateEnabled(affiliateProgramSettings.enabled);
+  }, [affiliateProgramSettings]);
   useEffect(() => {
     if (!controlSettings || hydrated) return;
     setPlans(Array.isArray(controlSettings.subscription_plans) ? controlSettings.subscription_plans.map((p: any) => ({ ...p, original_price_cents: Number(p.original_price_cents ?? (p.key === "mensal" ? 7990 : p.key === "semestral" ? 47940 : 95880)) })) : DEFAULT_PLANS);
