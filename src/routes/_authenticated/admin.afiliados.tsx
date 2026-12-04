@@ -24,6 +24,7 @@ function AfiliadosPage() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [claiming, setClaiming] = useState(false);
+  const [annualPrice, setAnnualPrice] = useState(29999);
   const shareUrl = useMemo(() => profile ? "https://agendocorte.com/?indicacao=" + encodeURIComponent(profile.referral_code) : "", [profile]);
 
   useEffect(() => {
@@ -62,6 +63,11 @@ function AfiliadosPage() {
         }
 
         setLoadError(null);
+        const { data: publicPlans, error: plansError } = await supabase.rpc("get_public_subscription_plans");
+        if (!plansError && Array.isArray(publicPlans)) {
+          const annual = publicPlans.find((item: { key?: string; price_cents?: number }) => item.key === "anual");
+          if (annual?.price_cents) setAnnualPrice(Number(annual.price_cents));
+        }
         const { data: p, error: pe } = await supabase.rpc("my_affiliate_profile");
         if (pe) {
           const status = Number((pe as { status?: number }).status ?? 0);
@@ -113,7 +119,7 @@ function AfiliadosPage() {
   const confirmed = referrals.filter(r => r.status === "confirmed");
   const availableReferrals = confirmed.filter(r => !r.consumed_at);
   const totalCents = availableReferrals.reduce((sum, r) => sum + r.reward_cents, 0);
-  const annualPrice = 29999;
+
   const referralsNeeded = Math.ceil(annualPrice / 10000);
   const pendingToReward = Math.max(0, annualPrice - totalCents);
   const message = `Olá! Conheça a Minha Barbearia, uma plataforma completa para organizar agendamentos, clientes, barbeiros, serviços, comissões e vendas, além de ter seu próprio site profissional. Conheça por aqui: ${shareUrl}`;
