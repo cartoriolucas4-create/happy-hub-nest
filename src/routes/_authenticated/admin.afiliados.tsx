@@ -63,7 +63,7 @@ function AfiliadosPage() {
         }
 
         setLoadError(null);
-        const { data: publicPlans, error: plansError } = await supabase.rpc("get_public_subscription_plans");
+        const { data: publicPlans, error: plansError } = await (supabase as any).rpc("get_public_subscription_plans");
         if (!plansError && Array.isArray(publicPlans)) {
           const annual = publicPlans.find((item: { key?: string; price_cents?: number }) => item.key === "anual");
           if (annual?.price_cents) setAnnualPrice(Number(annual.price_cents));
