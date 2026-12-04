@@ -25,7 +25,7 @@ function Indicacoes() {
   const { data, isLoading, error } = useQuery<Dashboard>({
     queryKey: ["sa-affiliate-dashboard"],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("sa_affiliate_dashboard");
+      const { data, error } = await (supabase as any).rpc("sa_affiliate_dashboard");
       if (error) throw error;
       return data as Dashboard;
     },
