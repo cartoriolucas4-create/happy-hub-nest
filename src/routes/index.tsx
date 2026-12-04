@@ -141,7 +141,7 @@ function Landing() {
     const saving = Math.max(0, p.original_price_cents - p.price_cents);
     const discount = p.original_price_cents > 0 ? Math.round(saving / p.original_price_cents * 100) : 0;
     return { key:p.key, name:p.name, monthly:money(Math.round(p.price_cents/p.period_months)), total:money(p.price_cents),
-      original:money(p.original_price_cents), pixMonthly:money(Math.round(pix/p.period_months)), pixTotal:money(pix),
+      original:money(p.original_price_cents), originalMonthly:money(Math.round(p.original_price_cents/p.period_months)), pixMonthly:money(Math.round(pix/p.period_months)), pixTotal:money(pix),
       saving:money(saving), discount, period:p.period_months===1?"30 dias":p.period_months+" meses",
       tag:p.key==="anual"?"Melhor custo-benefício":p.key==="semestral"?"Mais economia":"Mais flexibilidade" };
   });
@@ -231,7 +231,7 @@ function Landing() {
           <div className="mx-auto mt-9 grid max-w-5xl items-stretch gap-4 md:grid-cols-3">
             {planCards.map((p) => <article key={p.key} className={`flex flex-col rounded-2xl border bg-background p-5 sm:p-6 ${p.key === "anual" ? "border-primary shadow-lg shadow-primary/10" : "border-border"}`}>
               <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">{p.name}</h3>{p.key === "anual" ? <span className="annual-economy-badge rounded-full bg-primary px-2.5 py-1 text-[10px] font-extrabold text-primary-foreground">MAIOR ECONOMIA</span> : <span className="text-[10px] text-muted-foreground">{p.tag}</span>}</div>
-              <div className="mt-5"><p className="text-xs text-muted-foreground">Equivalente mensal</p><p className="mt-1 text-xs text-muted-foreground line-through">{p.original}</p><p className="mt-1 text-3xl font-bold tracking-tight">{p.monthly}<span className="ml-1 text-xs font-normal text-muted-foreground">/mês</span></p></div>
+              <div className="mt-5"><p className="text-xs text-muted-foreground">Equivalente mensal</p><p className="mt-1 text-xs text-muted-foreground line-through">{p.originalMonthly}</p><p className="mt-1 text-3xl font-bold tracking-tight">{p.monthly}<span className="ml-1 text-xs font-normal text-muted-foreground">/mês</span></p></div>
               <div className="mt-3 space-y-1 text-xs text-muted-foreground"><p>De <span className="line-through">{p.original}</span> por <strong className="text-foreground">{p.total}</strong> · {p.period}</p><p>Você economiza <strong className="text-primary">{p.saving} ({p.discount}%)</strong></p></div>
               <div className="mt-4 rounded-lg bg-emerald-500/10 px-3 py-3"><p className="text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">No Pix · 10% de desconto</p><p className="mt-1 text-lg font-bold text-emerald-700 dark:text-emerald-400">{p.pixTotal}<span className="ml-1 text-[10px] font-normal">à vista</span></p><p className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80">Equivale a {p.pixMonthly}/mês</p></div>
               <p className="mt-3 text-[11px] text-muted-foreground">Cartão de crédito: até 12x sem juros, conforme checkout.</p>
