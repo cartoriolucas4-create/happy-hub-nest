@@ -26,9 +26,9 @@ const MENU = [
     items: [
       { to: "/super-admin/clientes", label: "Clientes cadastrados" },
       { to: "/super-admin/historico", label: "Histórico" },
+      { to: "/super-admin/acessos", label: "Controle de acessos" },
     ],
   },
-  { kind: "link", to: "/super-admin/acessos", label: "Controle de acessos", icon: KeyRound },
   {
     kind: "group",
     label: "Marketing e comunicação",
@@ -59,11 +59,7 @@ export function SuperShell({
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({
-    Clientes: true,
-    "Marketing e comunicação": true,
-    Configurações: true,
-  });
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
