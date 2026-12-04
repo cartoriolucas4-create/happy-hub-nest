@@ -15,10 +15,10 @@ const jsonResponse = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
-const plans = {
-  mensal: { amount: 5999, label: "Minha Barbearia - Plano mensal" },
-  semestral: { amount: 23994, label: "Minha Barbearia - Plano semestral" },
-  anual: { amount: 29999, label: "Minha Barbearia - Plano anual" },
+const fallbackPlans = {
+  mensal: { amount: 5999, label: "Minha Barbearia - Plano mensal", active: true },
+  semestral: { amount: 23994, label: "Minha Barbearia - Plano semestral", active: true },
+  anual: { amount: 29999, label: "Minha Barbearia - Plano anual", active: true },
 } as const;
 
 Deno.serve(async (request: Request) => {
@@ -47,7 +47,7 @@ Deno.serve(async (request: Request) => {
       ? body.affiliate_code.trim().toUpperCase()
       : null;
 
-    if (!Object.prototype.hasOwnProperty.call(plans, plan)) {
+    if (!Object.prototype.hasOwnProperty.call(fallbackPlans, plan)) {
       return jsonResponse({ error: "invalid_plan" }, 400);
     }
     if (requestedAffiliateCode && !/^[A-Z0-9]{6,32}$/.test(requestedAffiliateCode)) {
@@ -55,8 +55,28 @@ Deno.serve(async (request: Request) => {
     }
 
     admin = createClient(supabaseUrl, serviceRoleKey);
+    const { data: control, error: controlError } = await admin
+      .from("platform_control_settings")
+      .select("subscription_plans")
+      .eq("id", "default")
+      .single();
+    if (controlError) throw controlError;
+    const configured = Array.isArray(control?.subscription_plans)
+      ? control.subscription_plans.find((item: Record<string, unknown>) => item.key === plan)
+      : null;
+    if (configured?.active === false) return jsonResponse({ error: "plan_unavailable" }, 409);
+    const selectedAmount = Number(configured?.price_cents ?? fallbackPlans[plan as keyof typeof fallbackPlans].amount);
+    if (!Number.isInteger(selectedAmount) || selectedAmount <= 0) throw new Error("Configured plan price is invalid");
+    const selectedLabel = String(configured?.name ?? fallbackPlans[plan as keyof typeof fallbackPlans].label);
+    const { data: affiliateProgram, error: affiliateProgramError } = await admin
+      .from("affiliate_program_settings")
+      .select("enabled")
+      .eq("id", "default")
+      .maybeSingle();
+    if (affiliateProgramError) throw affiliateProgramError;
+    const affiliateProgramEnabled = affiliateProgram?.enabled !== false;
     let affiliateCode: string | null = null;
-    if (plan === "anual" && requestedAffiliateCode) {
+    if (affiliateProgramEnabled && plan === "anual" && requestedAffiliateCode) {
       // Never trust a referral code supplied by the browser. Only persist a
       // code that currently belongs to an active affiliate profile.
       const { data: affiliate, error: affiliateError } = await admin
@@ -69,7 +89,7 @@ Deno.serve(async (request: Request) => {
       if (!affiliate) return jsonResponse({ error: "invalid_affiliate_code" }, 400);
       affiliateCode = affiliate.referral_code;
     }
-    const selected = plans[plan as keyof typeof plans];
+    const selected = { amount: selectedAmount, label: "Minha Barbearia - " + selectedLabel };
     orderNsu = "MBP" + crypto.randomUUID().replaceAll("-", "").toUpperCase();
 
     const { error: insertError } = await admin.from("public_subscription_checkouts").insert({
