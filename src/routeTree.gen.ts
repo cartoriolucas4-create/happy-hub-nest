@@ -36,6 +36,7 @@ import { Route as AuthenticatedAdminProspeccaoRouteImport } from './routes/_auth
 import { Route as AuthenticatedAdminServicosRouteImport } from './routes/_authenticated/admin.servicos'
 import { Route as AuthenticatedAdminVendasExternasRouteImport } from './routes/_authenticated/admin.vendas-externas'
 import { Route as AuthenticatedSuperAdminIndexRouteImport } from './routes/_authenticated/super-admin.index'
+import { Route as AuthenticatedSuperAdminConfiguracoesRouteImport } from './routes/_authenticated/super-admin.configuracoes'
 import { Route as AuthenticatedSuperAdminAcessosRouteImport } from './routes/_authenticated/super-admin.acessos'
 import { Route as AuthenticatedSuperAdminBannersRouteImport } from './routes/_authenticated/super-admin.banners'
 import { Route as AuthenticatedSuperAdminHistoricoRouteImport } from './routes/_authenticated/super-admin.historico'
@@ -221,6 +222,12 @@ const AuthenticatedSuperAdminWhatsappRoute =
     path: '/super-admin/whatsapp',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedSuperAdminConfiguracoesRoute =
+  AuthenticatedSuperAdminConfiguracoesRouteImport.update({
+    id: '/super-admin/configuracoes',
+    path: '/super-admin/configuracoes',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const BarbeariaSlugIndexRoute = BarbeariaSlugIndexRouteImport.update({
   id: '/barbearia/$slug/',
   path: '/barbearia/$slug/',
@@ -271,6 +278,7 @@ export interface FileRoutesByFullPath {
   '/admin/vendas-externas': typeof AuthenticatedAdminVendasExternasRoute
   '/super-admin/acessos': typeof AuthenticatedSuperAdminAcessosRoute
   '/super-admin/banners': typeof AuthenticatedSuperAdminBannersRoute
+  '/super-admin/configuracoes': typeof AuthenticatedSuperAdminConfiguracoesRoute
   '/super-admin/historico': typeof AuthenticatedSuperAdminHistoricoRoute
   '/super-admin/whatsapp': typeof AuthenticatedSuperAdminWhatsappRoute
   '/barbearia/$slug/agendar': typeof BarbeariaSlugAgendarRoute
@@ -307,6 +315,7 @@ export interface FileRoutesByTo {
   '/admin/vendas-externas': typeof AuthenticatedAdminVendasExternasRoute
   '/super-admin/acessos': typeof AuthenticatedSuperAdminAcessosRoute
   '/super-admin/banners': typeof AuthenticatedSuperAdminBannersRoute
+  '/super-admin/configuracoes': typeof AuthenticatedSuperAdminConfiguracoesRoute
   '/super-admin/historico': typeof AuthenticatedSuperAdminHistoricoRoute
   '/super-admin/whatsapp': typeof AuthenticatedSuperAdminWhatsappRoute
   '/barbearia/$slug/agendar': typeof BarbeariaSlugAgendarRoute
@@ -345,6 +354,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/vendas-externas': typeof AuthenticatedAdminVendasExternasRoute
   '/_authenticated/super-admin/acessos': typeof AuthenticatedSuperAdminAcessosRoute
   '/_authenticated/super-admin/banners': typeof AuthenticatedSuperAdminBannersRoute
+  '/_authenticated/super-admin/configuracoes': typeof AuthenticatedSuperAdminConfiguracoesRoute
   '/_authenticated/super-admin/historico': typeof AuthenticatedSuperAdminHistoricoRoute
   '/_authenticated/super-admin/whatsapp': typeof AuthenticatedSuperAdminWhatsappRoute
   '/barbearia/$slug/agendar': typeof BarbeariaSlugAgendarRoute
@@ -383,6 +393,7 @@ export interface FileRouteTypes {
     | '/admin/vendas-externas'
     | '/super-admin/acessos'
     | '/super-admin/banners'
+    | '/super-admin/configuracoes'
     | '/super-admin/historico'
     | '/super-admin/whatsapp'
     | '/barbearia/$slug/agendar'
@@ -419,6 +430,7 @@ export interface FileRouteTypes {
     | '/admin/vendas-externas'
     | '/super-admin/acessos'
     | '/super-admin/banners'
+    | '/super-admin/configuracoes'
     | '/super-admin/historico'
     | '/super-admin/whatsapp'
     | '/barbearia/$slug/agendar'
@@ -456,6 +468,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/vendas-externas'
     | '/_authenticated/super-admin/acessos'
     | '/_authenticated/super-admin/banners'
+    | '/_authenticated/super-admin/configuracoes'
     | '/_authenticated/super-admin/historico'
     | '/_authenticated/super-admin/whatsapp'
     | '/barbearia/$slug/agendar'
@@ -677,6 +690,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSuperAdminAcessosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/super-admin/configuracoes': {
+      id: '/_authenticated/super-admin/configuracoes'
+      path: '/super-admin/configuracoes'
+      fullPath: '/super-admin/configuracoes'
+      preLoaderRoute: typeof AuthenticatedSuperAdminConfiguracoesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/super-admin/banners': {
       id: '/_authenticated/super-admin/banners'
       path: '/super-admin/banners'
@@ -749,6 +769,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminVendasExternasRoute: typeof AuthenticatedAdminVendasExternasRoute
   AuthenticatedSuperAdminAcessosRoute: typeof AuthenticatedSuperAdminAcessosRoute
   AuthenticatedSuperAdminBannersRoute: typeof AuthenticatedSuperAdminBannersRoute
+  AuthenticatedSuperAdminConfiguracoesRoute: typeof AuthenticatedSuperAdminConfiguracoesRoute
   AuthenticatedSuperAdminHistoricoRoute: typeof AuthenticatedSuperAdminHistoricoRoute
   AuthenticatedSuperAdminWhatsappRoute: typeof AuthenticatedSuperAdminWhatsappRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
@@ -777,6 +798,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminVendasExternasRoute: AuthenticatedAdminVendasExternasRoute,
   AuthenticatedSuperAdminAcessosRoute: AuthenticatedSuperAdminAcessosRoute,
   AuthenticatedSuperAdminBannersRoute: AuthenticatedSuperAdminBannersRoute,
+  AuthenticatedSuperAdminConfiguracoesRoute: AuthenticatedSuperAdminConfiguracoesRoute,
   AuthenticatedSuperAdminHistoricoRoute: AuthenticatedSuperAdminHistoricoRoute,
   AuthenticatedSuperAdminWhatsappRoute: AuthenticatedSuperAdminWhatsappRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
