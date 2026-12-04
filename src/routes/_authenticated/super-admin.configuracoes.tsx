@@ -14,7 +14,8 @@ type NoticeRule = { enabled: boolean; title: string; message: string };
 type NoticeRules = Record<string, NoticeRule>;
 type MaintenanceSettings = { notice_enabled: boolean; notice_title: string; notice_message: string; scheduled_start: string | null; scheduled_end: string | null };
 type ControlSettings = { subscription_plans: Plan[]; notification_rules: NoticeRules; maintenance: MaintenanceSettings; backup_enabled: boolean; backup_frequency: "daily" | "weekly" };
-type Backup = { id: string; backup_type: string; created_at: string; snapshot: Record<string, unknown> };
+type FullBackup = { id: string; backup_type: string; created_at: string; snapshot: Record<string, any>; table_counts: Record<string, number> };
+type Announcement = { id: string; title: string; message: string; priority: "normal" | "important" | "critical"; audience: "all" | "barbershop_admin" | "super_admin"; is_published: boolean; starts_at: string; expires_at: string | null; created_at: string };
 type Audit = { id: string; section: string; action: string; previous_value: unknown; new_value: unknown; created_at: string };
 
 const DEFAULT_PLANS: Plan[] = [
@@ -49,6 +50,12 @@ function Configuracoes() {
   const [backupEnabled, setBackupEnabled] = useState(true);
   const [backupFrequency, setBackupFrequency] = useState<"daily" | "weekly">("daily");
   const [hydrated, setHydrated] = useState(false);
+  const [announcementId, setAnnouncementId] = useState<string | null>(null);
+  const [announcementTitle, setAnnouncementTitle] = useState("");
+  const [announcementMessage, setAnnouncementMessage] = useState("");
+  const [announcementPriority, setAnnouncementPriority] = useState<Announcement["priority"]>("important");
+  const [announcementAudience, setAnnouncementAudience] = useState<Announcement["audience"]>("all");
+  const [announcementExpires, setAnnouncementExpires] = useState("");
 
   const { data: trialSettings, isLoading: trialLoading, error: trialError } = useQuery<TrialSettings>({
     queryKey: ["sa-trial-settings"],
@@ -74,12 +81,20 @@ function Configuracoes() {
       return (data ?? []) as SettingHistory[];
     },
   });
-  const { data: backups = [], isLoading: backupsLoading } = useQuery<Backup[]>({
-    queryKey: ["sa-platform-config-backups"],
+  const { data: backups = [], isLoading: backupsLoading } = useQuery<FullBackup[]>({
+    queryKey: ["sa-platform-full-backups"],
     queryFn: async () => {
-      const { data, error } = await (supabase as any).from("platform_control_backups").select("id, backup_type, created_at, snapshot").order("created_at", { ascending: false }).limit(20);
+      const { data, error } = await (supabase as any).from("platform_full_backups").select("id, backup_type, created_at, snapshot, table_counts").order("created_at", { ascending: false }).limit(30);
       if (error) throw error;
-      return (data ?? []) as Backup[];
+      return (data ?? []) as FullBackup[];
+    },
+  });
+  const { data: announcements = [], isLoading: announcementsLoading } = useQuery<Announcement[]>({
+    queryKey: ["sa-platform-announcements"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("platform_announcements").select("id,title,message,priority,audience,is_published,starts_at,expires_at,created_at").order("created_at", { ascending: false }).limit(50);
+      if (error) throw error;
+      return (data ?? []) as Announcement[];
     },
   });
   const { data: audit = [], isLoading: auditLoading } = useQuery<Audit[]>({
@@ -142,39 +157,75 @@ function Configuracoes() {
   });
   const createBackup = useMutation({
     mutationFn: async () => {
-      const { data, error } = await (supabase as any).rpc("sa_create_config_backup");
+      const { data: backupId, error } = await (supabase as any).rpc("sa_create_full_backup");
       if (error) throw error;
-      const { data: backup, error: readError } = await (supabase as any).from("platform_control_backups").select("snapshot, created_at").eq("id", data).single();
+      const { data: backup, error: readError } = await (supabase as any).from("platform_full_backups").select("id,snapshot,table_counts,created_at").eq("id", backupId).single();
       if (readError) throw readError;
-      return { id: data as string, snapshot: backup.snapshot, created_at: backup.created_at as string };
+      return backup as FullBackup;
     },
     onSuccess: async (backup) => {
       const blob = new Blob([JSON.stringify(backup.snapshot, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "minha-barbearia-config-backup-" + new Date(backup.created_at).toISOString().slice(0, 10) + ".json";
+      link.download = "minha-barbearia-backup-completo-" + new Date(backup.created_at).toISOString().slice(0, 10) + ".json";
       link.click();
       URL.revokeObjectURL(url);
-      toast.success("Backup das configurações criado e baixado.");
-      await Promise.all([queryClient.invalidateQueries({ queryKey: ["sa-platform-config-backups"] }), queryClient.invalidateQueries({ queryKey: ["sa-platform-control-audit"] })]);
+      toast.success("Backup completo criado e baixado.");
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ["sa-platform-full-backups"] }), queryClient.invalidateQueries({ queryKey: ["sa-platform-control-audit"] })]);
     },
     onError: (error: Error) => toast.error(error.message),
   });
-  const restoreBackup = useMutation({
+  const restoreFullBackup = useMutation({
     mutationFn: async (backupId: string) => {
-      const { error } = await (supabase as any).rpc("sa_restore_config_backup", { p_backup_id: backupId });
+      const { error } = await (supabase as any).rpc("sa_restore_full_backup", { p_backup_id: backupId });
       if (error) throw error;
     },
     onSuccess: async () => {
-      toast.success("Configurações restauradas. Confira os valores antes de continuar.");
-      setHydrated(false);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["sa-platform-control-settings"] }),
-        queryClient.invalidateQueries({ queryKey: ["sa-trial-settings"] }),
-        queryClient.invalidateQueries({ queryKey: ["sa-platform-control-audit"] }),
-      ]);
+      toast.success("Restauração concluída: registros do backup foram recuperados/atualizados. Registros mais novos não foram apagados.");
+      await Promise.all([queryClient.invalidateQueries(), queryClient.invalidateQueries({ queryKey: ["sa-platform-control-audit"] })]);
     },
+    onError: (error: Error) => toast.error(error.message),
+  });
+  const saveAnnouncement = useMutation({
+    mutationFn: async () => {
+      if (!announcementTitle.trim() || !announcementMessage.trim()) throw new Error("Informe o título e o conteúdo do aviso.");
+      const payload = {
+        title: announcementTitle.trim(),
+        message: announcementMessage.trim(),
+        priority: announcementPriority,
+        audience: announcementAudience,
+        is_published: true,
+        starts_at: new Date().toISOString(),
+        expires_at: announcementExpires ? new Date(announcementExpires).toISOString() : null,
+        updated_at: new Date().toISOString(),
+      };
+      const result = announcementId
+        ? await (supabase as any).from("platform_announcements").update(payload).eq("id", announcementId)
+        : await (supabase as any).from("platform_announcements").insert({ ...payload, created_by: (await supabase.auth.getUser()).data.user?.id });
+      if (result.error) throw result.error;
+    },
+    onSuccess: async () => {
+      toast.success("Aviso publicado na plataforma.");
+      setAnnouncementId(null); setAnnouncementTitle(""); setAnnouncementMessage(""); setAnnouncementPriority("important"); setAnnouncementAudience("all"); setAnnouncementExpires("");
+      await queryClient.invalidateQueries({ queryKey: ["sa-platform-announcements"] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+  const toggleAnnouncement = useMutation({
+    mutationFn: async ({ id, published }: { id: string; published: boolean }) => {
+      const { error } = await (supabase as any).from("platform_announcements").update({ is_published: published, updated_at: new Date().toISOString() }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["sa-platform-announcements"] }),
+    onError: (error: Error) => toast.error(error.message),
+  });
+  const deleteAnnouncement = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await (supabase as any).from("platform_announcements").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Aviso excluído."); return queryClient.invalidateQueries({ queryKey: ["sa-platform-announcements"] }); },
     onError: (error: Error) => toast.error(error.message),
   });
 
@@ -245,36 +296,50 @@ function Configuracoes() {
         </section>}
 
         {tab === "notifications" && <section className="rounded-xl border border-slate-700 bg-slate-900/60 p-5 sm:p-6">
-          <h2 className="text-xl font-semibold">Regras e modelos de mensagens</h2><p className="mt-1 text-sm text-slate-400">Prepare comunicações do ciclo de teste sem alterar os envios atuais.</p>
-          <div className="mt-4 rounded-lg border border-sky-400/20 bg-sky-400/5 p-3 text-sm text-sky-100">Os modelos ficam salvos e podem ser copiados. O disparo automático por WhatsApp não foi conectado para preservar a integração atual.</div>
-          <div className="mt-5 space-y-4">{Object.entries(rules).map(([key, rule]) => <div key={key} className="rounded-lg border border-slate-700 bg-slate-950/40 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3"><label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={rule.enabled} onChange={(e) => updateRule(key, { enabled: e.target.checked })} />{rule.title || key}</label><button onClick={() => copyMessage(rule.message)} className={sBtnGhost + " inline-flex items-center gap-2"}><Copy className="h-4 w-4" />Copiar mensagem</button></div>
-            <label className="mt-3 block text-sm text-slate-300">Título<input value={rule.title} onChange={(e) => updateRule(key, { title: e.target.value })} className={"mt-1 " + sInput} /></label>
-            <label className="mt-3 block text-sm text-slate-300">Mensagem<textarea rows={3} value={rule.message} onChange={(e) => updateRule(key, { message: e.target.value })} className={"mt-1 " + sInput} /></label>
-            <p className="mt-2 text-xs text-slate-500">Variável disponível: {"{{nome}}"}</p>
-          </div>)}</div>
-          <button onClick={() => saveControl.mutate()} disabled={saveControl.isPending || controlLoading} className={sBtn + " mt-5 inline-flex items-center gap-2"}><Save className="h-4 w-4" />{saveControl.isPending ? "SALVANDO..." : "SALVAR NOTIFICAÇÕES"}</button>
+          <h2 className="text-xl font-semibold">Avisos importantes da plataforma</h2>
+          <p className="mt-1 text-sm text-slate-400">Publique comunicados que aparecem no sino de notificações dentro das áreas autenticadas. Nenhuma mensagem é enviada por WhatsApp.</p>
+          <div className="mt-4 rounded-lg border border-sky-400/20 bg-sky-400/5 p-3 text-sm text-sky-100">Avisos críticos e importantes ficam destacados. Você pode escolher quem recebe, publicar, desativar ou excluir cada comunicado.</div>
+          <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.9fr)]">
+            <div className="rounded-lg border border-slate-700 bg-slate-950/40 p-4">
+              <h3 className="font-semibold">{announcementId ? "Editar aviso" : "Novo aviso"}</h3>
+              <label className="mt-4 block text-sm text-slate-300">Título<input value={announcementTitle} onChange={(e) => setAnnouncementTitle(e.target.value)} maxLength={120} placeholder="Ex.: Manutenção programada" className={"mt-1 " + sInput} /></label>
+              <label className="mt-3 block text-sm text-slate-300">Conteúdo<textarea rows={5} value={announcementMessage} onChange={(e) => setAnnouncementMessage(e.target.value)} maxLength={3000} placeholder="Escreva o comunicado que aparecerá aos usuários..." className={"mt-1 " + sInput} /></label>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <label className="block text-sm text-slate-300">Prioridade<select value={announcementPriority} onChange={(e) => setAnnouncementPriority(e.target.value as Announcement["priority"])} className={"mt-1 " + sInput}><option value="normal">Normal</option><option value="important">Importante</option><option value="critical">Crítica</option></select></label>
+                <label className="block text-sm text-slate-300">Destinatários<select value={announcementAudience} onChange={(e) => setAnnouncementAudience(e.target.value as Announcement["audience"])} className={"mt-1 " + sInput}><option value="all">Todos os usuários</option><option value="barbershop_admin">Administradores de barbearias</option><option value="super_admin">Somente Super Admin</option></select></label>
+              </div>
+              <label className="mt-3 block text-sm text-slate-300">Expira em (opcional)<input type="datetime-local" value={announcementExpires} onChange={(e) => setAnnouncementExpires(e.target.value)} className={"mt-1 " + sInput} /></label>
+              <div className="mt-4 flex flex-wrap gap-2"><button onClick={() => saveAnnouncement.mutate()} disabled={saveAnnouncement.isPending} className={sBtn + " inline-flex items-center gap-2"}><Bell className="h-4 w-4" />{saveAnnouncement.isPending ? "PUBLICANDO..." : announcementId ? "SALVAR E PUBLICAR" : "PUBLICAR AVISO"}</button>{announcementId && <button onClick={() => { setAnnouncementId(null); setAnnouncementTitle(""); setAnnouncementMessage(""); setAnnouncementExpires(""); }} className={sBtnGhost}>Cancelar edição</button>}</div>
+            </div>
+            <div className="rounded-lg border border-slate-700 bg-slate-950/40 p-4"><div className="flex items-center justify-between"><h3 className="font-semibold">Avisos cadastrados</h3><span className="text-xs text-slate-500">{announcements.length} registros</span></div>
+              <div className="mt-3 space-y-3">{announcementsLoading && <p className="text-sm text-slate-400">Carregando avisos...</p>}{!announcementsLoading && announcements.length === 0 && <p className="text-sm text-slate-400">Nenhum aviso criado ainda.</p>}
+                {announcements.map((item) => <div key={item.id} className="rounded-lg border border-slate-700 p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2"><span className={"rounded px-2 py-1 text-[10px] font-semibold uppercase " + (item.priority === "critical" ? "bg-red-500/15 text-red-300" : item.priority === "important" ? "bg-amber-400/15 text-amber-200" : "bg-sky-400/15 text-sky-200")}>{item.priority === "critical" ? "Crítico" : item.priority === "important" ? "Importante" : "Normal"}</span><span className={"text-xs " + (item.is_published ? "text-emerald-300" : "text-slate-500")}>{item.is_published ? "Publicado" : "Desativado"}</span></div><span className="text-[11px] text-slate-500">{dataHoraBr(item.created_at)}</span></div><p className="mt-2 text-sm font-semibold">{item.title}</p><p className="mt-1 whitespace-pre-wrap text-xs text-slate-400">{item.message}</p><p className="mt-2 text-[11px] text-slate-500">Público: {item.audience === "all" ? "Todos" : item.audience === "barbershop_admin" ? "Barbearias" : "Super Admin"}</p><div className="mt-3 flex flex-wrap gap-2"><button onClick={() => { setAnnouncementId(item.id); setAnnouncementTitle(item.title); setAnnouncementMessage(item.message); setAnnouncementPriority(item.priority); setAnnouncementAudience(item.audience); setAnnouncementExpires(item.expires_at ? new Date(item.expires_at).toISOString().slice(0,16) : ""); }} className={sBtnGhost}>Editar</button><button onClick={() => toggleAnnouncement.mutate({ id: item.id, published: !item.is_published })} className={sBtnGhost}>{item.is_published ? "Desativar" : "Publicar"}</button><button onClick={() => { if (window.confirm("Excluir este aviso permanentemente?")) deleteAnnouncement.mutate(item.id); }} className={sBtnGhost + " text-red-300"}>Excluir</button></div></div>)}
+              </div>
+            </div>
+          </div>
         </section>}
 
         {tab === "backup" && <section className="rounded-xl border border-slate-700 bg-slate-900/60 p-5 sm:p-6">
-          <h2 className="text-xl font-semibold">Backup e recuperação de configurações</h2><p className="mt-1 text-sm text-slate-400">Cópias automáticas e manuais das configurações administrativas.</p>
-          <div className="mt-4 rounded-lg border border-amber-400/20 bg-amber-400/5 p-3 text-sm text-amber-100">Este recurso salva as configurações globais do Super Admin e o prazo padrão do teste. Não é um dump completo do banco e não inclui cadastros, agendamentos, clientes ou transações.</div>
+          <h2 className="text-xl font-semibold">Backup completo e recuperação de dados</h2>
+          <p className="mt-1 text-sm text-slate-400">Cópia de todas as tabelas operacionais do banco de dados da Minha Barbearia.</p>
+          <div className="mt-4 rounded-lg border border-emerald-400/20 bg-emerald-400/5 p-3 text-sm text-emerald-100">Inclui cadastros de barbearias, usuários/perfis e permissões, clientes, barbeiros, serviços, horários, agendamentos, vendas, itens, produtos, pagamentos, comissões, despesas, assinaturas, afiliados, configurações e históricos administrativos.</div>
+          <div className="mt-3 rounded-lg border border-amber-400/20 bg-amber-400/5 p-3 text-sm text-amber-100">Importante: a cópia contém os registros do schema público do banco. Arquivos binários de imagens/fotos armazenados no Storage e credenciais/senhas do Supabase Auth não são exportados. Os backups automáticos ficam no mesmo projeto de banco; para proteção contra perda total do projeto, baixe periodicamente uma cópia e guarde fora dele.</div>
           <div className="mt-5 grid gap-4 md:grid-cols-2">
-            <div className="rounded-lg border border-slate-700 bg-slate-950/40 p-4"><label className="flex items-center gap-3 text-sm font-medium"><input type="checkbox" checked={backupEnabled} onChange={(e) => setBackupEnabled(e.target.checked)} />Backup automático ativado</label>
+            <div className="rounded-lg border border-slate-700 bg-slate-950/40 p-4"><label className="flex items-center gap-3 text-sm font-medium"><input type="checkbox" checked={backupEnabled} onChange={(e) => setBackupEnabled(e.target.checked)} />Backup completo automático ativado</label>
               <label className="mt-4 block text-sm text-slate-300">Frequência<select value={backupFrequency} onChange={(e) => setBackupFrequency(e.target.value as "daily" | "weekly")} className={"mt-1 " + sInput}><option value="daily">Todos os dias — 06:00 UTC</option><option value="weekly">Toda segunda-feira — 06:00 UTC</option></select></label>
               <button onClick={() => saveControl.mutate()} disabled={saveControl.isPending || controlLoading} className={sBtn + " mt-4 inline-flex items-center gap-2"}><Save className="h-4 w-4" />Salvar agendamento</button>
             </div>
-            <div className="rounded-lg border border-slate-700 bg-slate-950/40 p-4"><p className="text-sm text-slate-400">Último backup registrado</p><p className="mt-2 text-lg font-semibold">{lastBackup ? dataHoraBr(lastBackup.created_at) : "Nenhum backup ainda"}</p><p className="mt-1 text-xs text-slate-500">{lastBackup ? (lastBackup.backup_type === "scheduled" ? "Automático" : "Manual") : "Crie a primeira cópia agora."}</p>
-              <button onClick={() => createBackup.mutate()} disabled={createBackup.isPending} className={sBtn + " mt-4 inline-flex items-center gap-2"}><Download className="h-4 w-4" />{createBackup.isPending ? "CRIANDO..." : "CRIAR E BAIXAR BACKUP"}</button>
+            <div className="rounded-lg border border-slate-700 bg-slate-950/40 p-4"><p className="text-sm text-slate-400">Último backup completo</p><p className="mt-2 text-lg font-semibold">{backups[0] ? dataHoraBr(backups[0].created_at) : "Nenhum backup ainda"}</p><p className="mt-1 text-xs text-slate-500">{backups[0] ? (backups[0].backup_type === "scheduled" ? "Automático" : "Manual") : "Crie a primeira cópia agora."}</p>
+              <button onClick={() => createBackup.mutate()} disabled={createBackup.isPending} className={sBtn + " mt-4 inline-flex items-center gap-2"}><Download className="h-4 w-4" />{createBackup.isPending ? "GERANDO CÓPIA..." : "CRIAR E BAIXAR BACKUP COMPLETO"}</button>
             </div>
           </div>
-          <div className="mt-6"><h3 className="font-semibold">Cópias disponíveis</h3><div className="mt-3 space-y-2">
+          <div className="mt-6"><h3 className="font-semibold">Backups disponíveis (últimos 30)</h3><div className="mt-3 space-y-2">
             {backupsLoading && <p className="text-sm text-slate-400">Carregando backups...</p>}
-            {!backupsLoading && backups.length === 0 && <p className="text-sm text-slate-400">Nenhuma cópia disponível.</p>}
+            {!backupsLoading && backups.length === 0 && <p className="text-sm text-slate-400">Nenhum backup completo disponível.</p>}
             {backups.map((backup) => <div key={backup.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-700 bg-slate-950/40 p-3">
-              <div><p className="text-sm font-medium">{dataHoraBr(backup.created_at)}</p><p className="text-xs text-slate-500">{backup.backup_type === "scheduled" ? "Automático" : "Manual"} · {backup.id.slice(0, 8)}</p></div>
-              <div className="flex gap-2"><button onClick={() => { const blob = new Blob([JSON.stringify(backup.snapshot, null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "minha-barbearia-backup-" + backup.id.slice(0, 8) + ".json"; a.click(); URL.revokeObjectURL(url); }} className={sBtnGhost + " inline-flex items-center gap-2"}><FileJson className="h-4 w-4" />Baixar</button>
-                <button onClick={() => { if (window.confirm("Restaurar este backup substituirá as configurações atuais do Super Admin e o prazo padrão do teste. Clientes, pagamentos e agendamentos não serão alterados. Deseja continuar?")) restoreBackup.mutate(backup.id); }} disabled={restoreBackup.isPending} className={sBtnGhost + " inline-flex items-center gap-2"}><RotateCcw className="h-4 w-4" />Restaurar</button>
+              <div><p className="text-sm font-medium">{dataHoraBr(backup.created_at)}</p><p className="text-xs text-slate-500">{backup.backup_type === "scheduled" ? "Automático" : "Manual"} · {Object.keys(backup.table_counts ?? {}).length} tabelas · {backup.id.slice(0, 8)}</p><p className="mt-1 text-[11px] text-slate-500">{Object.entries(backup.table_counts ?? {}).filter(([,count]) => count > 0).slice(0,8).map(([name,count]) => name + ": " + count).join(" · ")}</p></div>
+              <div className="flex gap-2"><button onClick={() => { const blob = new Blob([JSON.stringify(backup.snapshot, null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "minha-barbearia-backup-completo-" + backup.id.slice(0, 8) + ".json"; a.click(); URL.revokeObjectURL(url); }} className={sBtnGhost + " inline-flex items-center gap-2"}><FileJson className="h-4 w-4" />Baixar</button>
+                <button onClick={() => { if (window.confirm("A restauração irá inserir registros ausentes e atualizar registros existentes conforme este backup. Registros mais novos que não constam na cópia NÃO serão apagados. Faça o download de um backup atual antes de continuar. Deseja restaurar?")) restoreFullBackup.mutate(backup.id); }} disabled={restoreFullBackup.isPending} className={sBtnGhost + " inline-flex items-center gap-2"}><RotateCcw className="h-4 w-4" />Restaurar dados</button>
               </div>
             </div>)}
           </div></div>
