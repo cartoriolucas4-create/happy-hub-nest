@@ -41,9 +41,9 @@ function ComprarPage() {
     let active = true;
     void (async () => {
       try {
-        const { data, error } = await (supabase as any).from("platform_control_settings").select("subscription_plans").eq("id", "default").single();
+        const { data, error } = await supabase.rpc("get_public_subscription_plans");
         if (error) throw error;
-        const rows = Array.isArray(data?.subscription_plans) ? data.subscription_plans : [];
+        const rows = Array.isArray(data) ? data : [];
         const next = { ...FALLBACK_PLANS };
         for (const row of rows) if (["mensal", "semestral", "anual"].includes(row.key)) {
           const key = row.key as Plan;
@@ -130,7 +130,8 @@ function ComprarPage() {
                 {key === "anual" && <span className="text-[10px] font-bold text-primary">MAIOR ECONOMIA</span>}
               </span>
               <strong className="mt-3 block text-2xl">{money(Math.round(plans[key].total_cents / plans[key].months))}<span className="ml-1 text-xs font-normal text-muted-foreground">/mês</span></strong>
-              <span className="mt-1 block text-xs text-muted-foreground">{money(plans[key].total_cents)} · {plans[key].months} {plans[key].months === 1 ? "mês" : "meses"} de acesso</span>
+              <span className="mt-1 block text-xs text-muted-foreground"><span className="line-through">{money(plans[key].original_total_cents)}</span> · <strong className="text-foreground">{money(plans[key].total_cents)}</strong> no período</span>
+              <span className="mt-1 block text-xs text-muted-foreground">{plans[key].months} {plans[key].months === 1 ? "mês" : "meses"} de acesso</span>
               <span className="mt-2 block text-xs font-semibold text-primary">{discountPercent(plans[key])}% OFF · economize {money(Math.max(0, plans[key].original_total_cents - plans[key].total_cents))}</span>
               {plan === key && <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary"><CheckCircle2 className="h-3.5 w-3.5"/> Selecionado</span>}
             </button>
@@ -142,7 +143,7 @@ function ComprarPage() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Resumo da assinatura</p>
               <h2 className="mt-1 text-lg font-semibold">{plans[plan].label} · {plans[plan].months} {plans[plan].months === 1 ? "mês" : "meses"} de acesso</h2>
-              <p className="mt-1 text-xs text-muted-foreground">De {money(selected.original_total_cents)} · {discount}% OFF</p>
+              <p className="mt-1 text-xs text-muted-foreground">De <span className="line-through">{money(selected.original_total_cents)}</span> por <strong className="text-foreground">{money(selected.total_cents)}</strong> · {discount}% OFF</p>
               <p className="mt-2 text-sm text-muted-foreground">Economia em relação ao preço anterior: <strong className="text-primary">{money(savingsCents)} ({discount}%)</strong></p>
             </div>
             <div className="text-left sm:text-right">
