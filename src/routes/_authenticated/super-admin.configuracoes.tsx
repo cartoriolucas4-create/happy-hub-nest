@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Clock3, History, Save, Package, Bell, Database, Wrench, Download, RotateCcw, CheckCircle2, Copy, FileJson } from "lucide-react";
+import { Clock3, History, Save, Package, Bell, Database, Wrench, Download, RotateCcw, CheckCircle2, Copy, FileJson, Gift, ExternalLink, TrendingDown } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { SuperShell, sBtn, sInput, sBtnGhost } from "@/components/superadmin/SuperShell";
@@ -9,7 +9,7 @@ import { dataHoraBr } from "@/lib/license";
 
 type TrialSettings = { trial_duration_hours: number; updated_at: string | null };
 type SettingHistory = { id: string; previous_value: number; new_value: number; created_at: string };
-type Plan = { key: "mensal" | "semestral" | "anual"; name: string; price_cents: number; period_months: number; active: boolean; description: string; benefits: string[] };
+type Plan = { key: "mensal" | "semestral" | "anual"; name: string; price_cents: number; original_price_cents: number; period_months: number; active: boolean; description: string; benefits: string[] };
 type NoticeRule = { enabled: boolean; title: string; message: string };
 type NoticeRules = Record<string, NoticeRule>;
 type MaintenanceSettings = { notice_enabled: boolean; notice_title: string; notice_message: string; scheduled_start: string | null; scheduled_end: string | null };
@@ -19,9 +19,9 @@ type Announcement = { id: string; title: string; message: string; priority: "nor
 type Audit = { id: string; section: string; action: string; previous_value: unknown; new_value: unknown; created_at: string };
 
 const DEFAULT_PLANS: Plan[] = [
-  { key: "mensal", name: "Mensal", price_cents: 5999, period_months: 1, active: true, description: "Plano mensal", benefits: [] },
-  { key: "semestral", name: "Semestral", price_cents: 23994, period_months: 6, active: true, description: "Plano semestral", benefits: [] },
-  { key: "anual", name: "Anual", price_cents: 29999, period_months: 12, active: true, description: "Plano anual", benefits: [] },
+  { key: "mensal", name: "Mensal", price_cents: 5999, original_price_cents: 7990, period_months: 1, active: true, description: "Plano mensal", benefits: [] },
+  { key: "semestral", name: "Semestral", price_cents: 23994, original_price_cents: 47940, period_months: 6, active: true, description: "Plano semestral", benefits: [] },
+  { key: "anual", name: "Anual", price_cents: 29999, original_price_cents: 95880, period_months: 12, active: true, description: "Plano anual", benefits: [] },
 ];
 const DEFAULT_RULES: NoticeRules = {
   trial_welcome: { enabled: true, title: "Boas-vindas ao teste", message: "Olá, {{nome}}! Seu teste gratuito da Minha Barbearia já começou. Aproveite!" },
@@ -49,6 +49,7 @@ function Configuracoes() {
   const [maintenance, setMaintenance] = useState<MaintenanceSettings>(DEFAULT_MAINTENANCE);
   const [backupEnabled, setBackupEnabled] = useState(true);
   const [backupFrequency, setBackupFrequency] = useState<"daily" | "weekly">("daily");
+  const [affiliateEnabled, setAffiliateEnabled] = useState(true);
   const [hydrated, setHydrated] = useState(false);
   const [announcementId, setAnnouncementId] = useState<string | null>(null);
   const [announcementTitle, setAnnouncementTitle] = useState("");
@@ -114,7 +115,7 @@ function Configuracoes() {
   }, [trialSettings]);
   useEffect(() => {
     if (!controlSettings || hydrated) return;
-    setPlans(Array.isArray(controlSettings.subscription_plans) ? controlSettings.subscription_plans : DEFAULT_PLANS);
+    setPlans(Array.isArray(controlSettings.subscription_plans) ? controlSettings.subscription_plans.map((p: any) => ({ ...p, original_price_cents: Number(p.original_price_cents ?? (p.key === "mensal" ? 7990 : p.key === "semestral" ? 47940 : 95880)) })) : DEFAULT_PLANS);
     setRules(controlSettings.notification_rules ?? DEFAULT_RULES);
     setMaintenance(controlSettings.maintenance ?? DEFAULT_MAINTENANCE);
     setBackupEnabled(controlSettings.backup_enabled ?? true);
@@ -141,7 +142,7 @@ function Configuracoes() {
   const saveControl = useMutation({
     mutationFn: async () => {
       for (const plan of plans) {
-        if (!plan.name.trim() || !Number.isInteger(plan.price_cents) || plan.price_cents < 1 || !Number.isInteger(plan.period_months) || plan.period_months < 1) throw new Error("Revise nome, preço e duração dos três planos.");
+        if (!plan.name.trim() || !Number.isInteger(plan.price_cents) || plan.price_cents < 1 || !Number.isInteger(plan.original_price_cents) || plan.original_price_cents < plan.price_cents || !Number.isInteger(plan.period_months) || plan.period_months < 1) throw new Error("O preço anterior precisa ser maior ou igual ao promocional. Revise nome, preços e duração dos planos.");
       }
       const { error } = await (supabase as any).rpc("sa_save_platform_control_settings", {
         p_subscription_plans: plans, p_notification_rules: rules, p_maintenance: maintenance,
@@ -242,6 +243,7 @@ function Configuracoes() {
   const tabs = [
     { id: "trial", label: "Teste grátis", icon: Clock3 },
     { id: "plans", label: "Planos", icon: Package },
+    { id: "indications", label: "Indicações", icon: Gift },
     { id: "notifications", label: "Avisos importantes", icon: Bell },
     { id: "backup", label: "Backup completo", icon: Database },
     { id: "system", label: "Sistema", icon: Wrench },
@@ -281,18 +283,32 @@ function Configuracoes() {
         </div>}
 
         {tab === "plans" && <section className="rounded-xl border border-slate-700 bg-slate-900/60 p-5 sm:p-6">
-          <h2 className="text-xl font-semibold">Catálogo de planos</h2><p className="mt-1 text-sm text-slate-400">Organize nomes, valores de referência, duração e benefícios.</p>
-          <div className="mt-4 rounded-lg border border-amber-400/20 bg-amber-400/5 p-3 text-sm text-amber-100">Para preservar o checkout atual, este catálogo administrativo não altera cobranças, links ou pagamentos. A integração comercial permanece intacta.</div>
-          <div className="mt-5 grid gap-4 lg:grid-cols-3">{plans.map((plan) => <div key={plan.key} className="rounded-lg border border-slate-700 bg-slate-950/40 p-4">
-            <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">{plan.name}</h3><label className="flex items-center gap-2 text-xs text-slate-400"><input type="checkbox" checked={plan.active} onChange={(e) => updatePlan(plan.key, { active: e.target.checked })} />Ativo</label></div>
-            <label className="mt-4 block text-sm text-slate-300">Nome<input value={plan.name} onChange={(e) => updatePlan(plan.key, { name: e.target.value })} className={"mt-1 " + sInput} /></label>
-            <label className="mt-3 block text-sm text-slate-300">Preço de referência (R$)<input inputMode="decimal" value={priceInput(plan.price_cents)} onChange={(e) => updatePlan(plan.key, { price_cents: Math.round(Number(e.target.value.replace(",", ".")) * 100) || 0 })} className={"mt-1 " + sInput} /></label>
-            <label className="mt-3 block text-sm text-slate-300">Duração (meses)<input type="number" min={1} max={36} value={plan.period_months} onChange={(e) => updatePlan(plan.key, { period_months: Number(e.target.value) })} className={"mt-1 " + sInput} /></label>
-            <label className="mt-3 block text-sm text-slate-300">Descrição<input value={plan.description} onChange={(e) => updatePlan(plan.key, { description: e.target.value })} className={"mt-1 " + sInput} /></label>
-            <label className="mt-3 block text-sm text-slate-300">Benefícios (um por linha)<textarea rows={4} value={plan.benefits.join("\n")} onChange={(e) => updatePlan(plan.key, { benefits: e.target.value.split("\n").map(v => v.trim()).filter(Boolean) })} className={"mt-1 " + sInput} /></label>
-            <p className="mt-3 text-xs text-slate-500">Referência: {money(plan.price_cents)} / {plan.period_months} {plan.period_months === 1 ? "mês" : "meses"}</p>
-          </div>)}</div>
-          <button onClick={() => saveControl.mutate()} disabled={saveControl.isPending || controlLoading} className={sBtn + " mt-5 inline-flex items-center gap-2"}><Save className="h-4 w-4" />{saveControl.isPending ? "SALVANDO..." : "SALVAR CATÁLOGO"}</button>
+          <h2 className="text-xl font-semibold">Preços e ofertas dos planos</h2><p className="mt-1 text-sm text-slate-400">Defina o preço anterior e o preço promocional. A economia e o desconto são calculados automaticamente e exibidos na página pública de compra.</p>
+          <div className="mt-4 rounded-lg border border-sky-400/20 bg-sky-400/5 p-3 text-sm text-sky-100">Ao salvar, o preço promocional passa a ser usado também na geração de novos checkouts InfinitePay. Pedidos já criados e pagamentos em andamento mantêm o valor registrado no pedido.</div>
+          <div className="mt-5 grid gap-4 lg:grid-cols-3">{plans.map((plan) => {
+            const saving = Math.max(0, plan.original_price_cents - plan.price_cents);
+            const discount = plan.original_price_cents > 0 ? Math.round(saving / plan.original_price_cents * 100) : 0;
+            return <div key={plan.key} className="rounded-lg border border-slate-700 bg-slate-950/40 p-4">
+              <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">{plan.name}</h3><label className="flex items-center gap-2 text-xs text-slate-400"><input type="checkbox" checked={plan.active} onChange={(e) => updatePlan(plan.key, { active: e.target.checked })} />Ativo</label></div>
+              <label className="mt-4 block text-sm text-slate-300">Nome do plano<input value={plan.name} onChange={(e) => updatePlan(plan.key, { name: e.target.value })} className={"mt-1 " + sInput} /></label>
+              <label className="mt-3 block text-sm text-slate-300">Preço anterior (R$)<input inputMode="decimal" value={priceInput(plan.original_price_cents)} onChange={(e) => updatePlan(plan.key, { original_price_cents: Math.round(Number(e.target.value.replace(",", ".")) * 100) || 0 })} className={"mt-1 " + sInput} /></label>
+              <label className="mt-3 block text-sm text-slate-300">Preço promocional total (R$)<input inputMode="decimal" value={priceInput(plan.price_cents)} onChange={(e) => updatePlan(plan.key, { price_cents: Math.round(Number(e.target.value.replace(",", ".")) * 100) || 0 })} className={"mt-1 " + sInput} /></label>
+              <label className="mt-3 block text-sm text-slate-300">Duração (meses)<input type="number" min={1} max={36} value={plan.period_months} onChange={(e) => updatePlan(plan.key, { period_months: Number(e.target.value) })} className={"mt-1 " + sInput} /></label>
+              <label className="mt-3 block text-sm text-slate-300">Descrição<input value={plan.description} onChange={(e) => updatePlan(plan.key, { description: e.target.value })} className={"mt-1 " + sInput} /></label>
+              <label className="mt-3 block text-sm text-slate-300">Benefícios (um por linha)<textarea rows={3} value={plan.benefits.join("\n")} onChange={(e) => updatePlan(plan.key, { benefits: e.target.value.split("\n").map(v => v.trim()).filter(Boolean) })} className={"mt-1 " + sInput} /></label>
+              <div className="mt-4 rounded-lg border border-emerald-400/20 bg-emerald-400/5 p-3"><div className="flex items-center justify-between text-xs"><span className="text-slate-400">Economia</span><strong className="text-emerald-300">{money(saving)}</strong></div><div className="mt-1 flex items-center justify-between text-xs"><span className="text-slate-400">Desconto</span><strong className="text-emerald-300">{discount}% OFF</strong></div><div className="mt-2 flex items-baseline gap-2"><span className="text-sm text-slate-500 line-through">{money(plan.original_price_cents)}</span><strong className="text-xl text-white">{money(plan.price_cents)}</strong></div></div>
+            </div>;
+          })}</div>
+          <div className="mt-4 rounded-lg border border-slate-700 bg-slate-950/40 p-4"><h3 className="font-semibold">Prévia da oferta no site</h3><div className="mt-3 grid gap-3 sm:grid-cols-3">{plans.filter(p => p.active).map(p => <div key={p.key} className="rounded-lg border border-slate-700 p-3"><p className="text-sm font-semibold">{p.name}</p><p className="mt-2 text-xs text-slate-500 line-through">{money(p.original_price_cents)}</p><p className="text-xl font-bold">{money(p.price_cents)}</p><p className="mt-1 text-xs font-semibold text-emerald-300">Economize {money(Math.max(0,p.original_price_cents-p.price_cents))} · {p.original_price_cents>0?Math.round((p.original_price_cents-p.price_cents)/p.original_price_cents*100):0}% OFF</p></div>)}</div></div>
+          <button onClick={() => saveControl.mutate()} disabled={saveControl.isPending || controlLoading} className={sBtn + " mt-5 inline-flex items-center gap-2"}><Save className="h-4 w-4" />{saveControl.isPending ? "SALVANDO..." : "SALVAR PREÇOS E OFERTAS"}</button>
+        </section>}
+
+        {tab === "indications" && <section className="rounded-xl border border-slate-700 bg-slate-900/60 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-semibold">Programa de indicações</h2><p className="mt-1 text-sm text-slate-400">Controle as regras gerais do programa existente de indicação entre barbearias.</p></div><a href="/super-admin/indicacoes" className={sBtnGhost + " inline-flex items-center gap-2"}>Abrir painel de resultados <ExternalLink className="h-4 w-4" /></a></div>
+          <div className="mt-5 rounded-lg border border-slate-700 bg-slate-950/40 p-4"><label className="flex items-center gap-3 text-sm font-medium"><input type="checkbox" checked={affiliateEnabled} onChange={(e) => setAffiliateEnabled(e.target.checked)} />Programa de indicações ativo</label><p className="mt-2 text-xs text-slate-400">Quando desativado, novos pagamentos não geram novas recompensas e o resgate de benefícios fica temporariamente indisponível. Os registros e benefícios já acumulados são preservados.</p></div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-lg border border-slate-700 p-4"><p className="text-xs text-slate-400">Regra atual de elegibilidade</p><p className="mt-1 font-semibold">Somente assinatura anual paga</p><p className="mt-1 text-xs text-slate-500">Planos mensal e semestral não geram recompensa.</p></div><div className="rounded-lg border border-slate-700 p-4"><p className="text-xs text-slate-400">Benefício atual por indicação confirmada</p><p className="mt-1 text-2xl font-bold text-emerald-300">R$ 100,00</p><p className="mt-1 text-xs text-slate-500">Crédito para renovação anual, sem saque ou transferência.</p></div></div>
+          <div className="mt-4 rounded-lg border border-amber-400/20 bg-amber-400/5 p-3 text-sm text-amber-100">O sistema atual registra indicações de responsáveis por barbearias. Indicações feitas por clientes finais ainda não fazem parte do fluxo e não serão misturadas aos números oficiais.</div>
+          <button onClick={async () => { try { const { error } = await (supabase as any).rpc("sa_save_affiliate_program_settings", { p_enabled: affiliateEnabled }); if (error) throw error; toast.success("Programa de indicações atualizado."); await queryClient.invalidateQueries({ queryKey: ["sa-affiliate-dashboard"] }); await queryClient.invalidateQueries({ queryKey: ["sa-platform-control-audit"] }); } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível salvar as regras."); } }} className={sBtn + " mt-5 inline-flex items-center gap-2"}><Save className="h-4 w-4" />SALVAR REGRAS DO PROGRAMA</button>
         </section>}
 
         {tab === "notifications" && <section className="rounded-xl border border-slate-700 bg-slate-900/60 p-5 sm:p-6">
