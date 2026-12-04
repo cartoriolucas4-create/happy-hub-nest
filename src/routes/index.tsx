@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import heroImg from "@/assets/hero-barbearia.jpg";
 import { captureAffiliateAttribution } from "@/lib/affiliate-attribution";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -104,9 +105,46 @@ function ProductDemo() {
   </div>;
 }
 
+type LandingPlan = { key: "mensal" | "semestral" | "anual"; name: string; price_cents: number; original_price_cents: number; period_months: number; active: boolean };
+const LANDING_FALLBACK: LandingPlan[] = [
+  { key: "mensal", name: "Mensal", price_cents: 5999, original_price_cents: 7990, period_months: 1, active: true },
+  { key: "anual", name: "Anual", price_cents: 29999, original_price_cents: 95880, period_months: 12, active: true },
+  { key: "semestral", name: "Semestral", price_cents: 23994, original_price_cents: 47940, period_months: 6, active: true },
+];
+const money = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
 function Landing() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  useEffect(() => { captureAffiliateAttribution(); }, []);
+  const [landingPlans, setLandingPlans] = useState<LandingPlan[]>(LANDING_FALLBACK);
+  useEffect(() => {
+    captureAffiliateAttribution();
+    let active = true;
+    void (async () => {
+      try {
+        const { data, error } = await (supabase as any).rpc("get_public_subscription_plans");
+        if (error) throw error;
+        if (!Array.isArray(data)) return;
+        const order: LandingPlan["key"][] = ["mensal", "anual", "semestral"];
+        const normalized = data.filter((p: any) => order.includes(p.key) && p.active !== false).map((p: any) => ({
+          key: p.key as LandingPlan["key"], name: String(p.name || p.key),
+          price_cents: Number(p.price_cents), original_price_cents: Number(p.original_price_cents ?? p.price_cents),
+          period_months: Math.max(1, Number(p.period_months) || 1), active: p.active !== false,
+        }));
+        normalized.sort((a: LandingPlan,b: LandingPlan) => order.indexOf(a.key)-order.indexOf(b.key));
+        if (active && normalized.length) setLandingPlans(normalized);
+      } catch (err) { console.error("[Landing] não foi possível atualizar os preços; usando valores de contingência", err); }
+    })();
+    return () => { active = false; };
+  }, []);
+  const planCards = landingPlans.filter(p => p.active).map(p => {
+    const pix = Math.round(p.price_cents * 0.9);
+    const saving = Math.max(0, p.original_price_cents - p.price_cents);
+    const discount = p.original_price_cents > 0 ? Math.round(saving / p.original_price_cents * 100) : 0;
+    return { key:p.key, name:p.name, monthly:money(Math.round(p.price_cents/p.period_months)), total:money(p.price_cents),
+      original:money(p.original_price_cents), pixMonthly:money(Math.round(pix/p.period_months)), pixTotal:money(pix),
+      saving:money(saving), discount, period:p.period_months===1?"30 dias":p.period_months+" meses",
+      tag:p.key==="anual"?"Melhor custo-benefício":p.key==="semestral"?"Mais economia":"Mais flexibilidade" };
+  });
   const close = () => setMobileOpen(false);
   return <div className="landing-page min-h-screen bg-background text-foreground">
     <header className="sticky top-0 z-50 border-b border-border/70 bg-background/90 backdrop-blur-xl">
@@ -191,14 +229,10 @@ function Landing() {
           </div>
 
           <div className="mx-auto mt-9 grid max-w-5xl items-stretch gap-4 md:grid-cols-3">
-            {[
-              { key: "mensal", name: "Mensal", monthly: "R$ 59,99", total: "R$ 59,99", pixMonthly: "R$ 53,99", pixTotal: "R$ 53,99", saving: "R$ 19,91", period: "30 dias", tag: "Mais flexibilidade" },
-              { key: "anual", name: "Anual", monthly: "R$ 25,00", total: "R$ 299,99", pixMonthly: "R$ 22,50", pixTotal: "R$ 269,99", saving: "R$ 658,81", period: "12 meses", tag: "Melhor custo-benefício" },
-              { key: "semestral", name: "Semestral", monthly: "R$ 39,99", total: "R$ 239,94", pixMonthly: "R$ 35,99", pixTotal: "R$ 215,95", saving: "R$ 239,46", period: "6 meses", tag: "50% de economia" },
-            ].map((p) => <article key={p.key} className={`flex flex-col rounded-2xl border bg-background p-5 sm:p-6 ${p.key === "anual" ? "border-primary shadow-lg shadow-primary/10" : "border-border"}`}>
+            {planCards.map((p) => <article key={p.key} className={`flex flex-col rounded-2xl border bg-background p-5 sm:p-6 ${p.key === "anual" ? "border-primary shadow-lg shadow-primary/10" : "border-border"}`}>
               <div className="flex items-center justify-between gap-2"><h3 className="font-semibold">{p.name}</h3>{p.key === "anual" ? <span className="annual-economy-badge rounded-full bg-primary px-2.5 py-1 text-[10px] font-extrabold text-primary-foreground">MAIOR ECONOMIA</span> : <span className="text-[10px] text-muted-foreground">{p.tag}</span>}</div>
-              <div className="mt-5"><p className="text-xs text-muted-foreground">Equivalente mensal</p><p className="mt-1 text-3xl font-bold tracking-tight">{p.monthly}<span className="ml-1 text-xs font-normal text-muted-foreground">/mês</span></p></div>
-              <div className="mt-3 space-y-1 text-xs text-muted-foreground"><p>Pagamento: <strong className="text-foreground">{p.total}</strong> · {p.period}</p><p>Economia vs. mensalidade de R$ 79,90: <strong className="text-primary">{p.saving}</strong></p></div>
+              <div className="mt-5"><p className="text-xs text-muted-foreground">Equivalente mensal</p><p className="mt-1 text-xs text-muted-foreground line-through">{p.original}</p><p className="mt-1 text-3xl font-bold tracking-tight">{p.monthly}<span className="ml-1 text-xs font-normal text-muted-foreground">/mês</span></p></div>
+              <div className="mt-3 space-y-1 text-xs text-muted-foreground"><p>De <span className="line-through">{p.original}</span> por <strong className="text-foreground">{p.total}</strong> · {p.period}</p><p>Você economiza <strong className="text-primary">{p.saving} ({p.discount}%)</strong></p></div>
               <div className="mt-4 rounded-lg bg-emerald-500/10 px-3 py-3"><p className="text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">No Pix · 10% de desconto</p><p className="mt-1 text-lg font-bold text-emerald-700 dark:text-emerald-400">{p.pixTotal}<span className="ml-1 text-[10px] font-normal">à vista</span></p><p className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80">Equivale a {p.pixMonthly}/mês</p></div>
               <p className="mt-3 text-[11px] text-muted-foreground">Cartão de crédito: até 12x sem juros, conforme checkout.</p>
               <div className="my-4 h-px bg-border" />
