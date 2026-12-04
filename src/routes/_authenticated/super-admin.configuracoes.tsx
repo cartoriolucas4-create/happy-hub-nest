@@ -41,7 +41,7 @@ export const Route = createFileRoute("/_authenticated/super-admin/configuracoes"
 
 function Configuracoes() {
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState("trial");
+  const [tab, setTab] = useState("backup");
   const [duration, setDuration] = useState(1);
   const [unit, setUnit] = useState<"hours" | "days">("days");
   const [plans, setPlans] = useState<Plan[]>(DEFAULT_PLANS);
@@ -242,8 +242,8 @@ function Configuracoes() {
   const tabs = [
     { id: "trial", label: "Teste grátis", icon: Clock3 },
     { id: "plans", label: "Planos", icon: Package },
-    { id: "notifications", label: "Notificações", icon: Bell },
-    { id: "backup", label: "Backup", icon: Database },
+    { id: "notifications", label: "Avisos importantes", icon: Bell },
+    { id: "backup", label: "Backup completo", icon: Database },
     { id: "system", label: "Sistema", icon: Wrench },
     { id: "history", label: "Histórico", icon: History },
   ];
@@ -320,7 +320,7 @@ function Configuracoes() {
         </section>}
 
         {tab === "backup" && <section className="rounded-xl border border-slate-700 bg-slate-900/60 p-5 sm:p-6">
-          <h2 className="text-xl font-semibold">Backup completo e recuperação de dados</h2>
+          <h2 className="text-xl font-semibold">Backup completo e recuperação de dados</h2><p className="mt-1 text-xs font-semibold uppercase tracking-wider text-emerald-300">Central de proteção de dados · versão atualizada</p>
           <p className="mt-1 text-sm text-slate-400">Cópia de todas as tabelas operacionais do banco de dados da Minha Barbearia.</p>
           <div className="mt-4 rounded-lg border border-emerald-400/20 bg-emerald-400/5 p-3 text-sm text-emerald-100">Inclui cadastros de barbearias, perfis e permissões, clientes, barbeiros, serviços, horários, agendamentos, vendas, itens, produtos, pagamentos, comissões, despesas, assinaturas, afiliados, configurações e históricos administrativos.</div>
           <div className="mt-3 rounded-lg border border-amber-400/20 bg-amber-400/5 p-3 text-sm text-amber-100">Importante: a cópia contém os registros do schema público do banco. Arquivos binários de imagens/fotos armazenados no Storage e contas/senhas do provedor de autenticação não são exportados. Os backups automáticos ficam no mesmo projeto de banco; para proteção contra perda total do projeto, baixe periodicamente uma cópia e guarde fora dele.</div>
