@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   LayoutDashboard,
   Users,
-  KeyRound,
   LogOut,
   Menu,
   X,
